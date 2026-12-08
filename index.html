@@ -2,29 +2,41 @@
 <html lang="ms"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pereka Kios 3D</title>
-<meta name="claude:search" content="Aplikasi pereka 3D untuk merancang kios jualan dan papan tanda. Dinding zink dengan ketebalan boleh laras, pintu, tingkap, tingkap jualan, kaunter, rak, tiang dan galang kerangka, skru yang melekat pada permukaan, papan tanda dengan huruf timbul/tenggelam, paparan 3D dan pelan 2D berukuran serta ringkasan bahan.">
+<meta name="claude:search" content="Aplikasi pereka 3D kios jualan dan papan tanda. Toolbar di tepi kanan, borang dimensi untuk mula binaan, rangka keluli hollow/C-channel, dinding zink, bumbung, interior, skru yang melekat, papan tanda huruf timbul/tenggelam, titik sambungan bertanda merah, lapisan berkumpulan (kerangka, dinding, bumbung, interior), pelan 2D dan ringkasan bahan.">
 <style>
-:root{--bg:#f4f1ea;--pn:#fff;--tx:#222;--mu:#6b6b6b;--ac:#d9622b;--bd:#ddd6c8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#f4f1ea;--pn:#fff;--tx:#222;--mu:#6b6b6b;--ac:#d9622b;--bd:#ddd6c8;--rd:#e33;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1c1a;--pn:#2a2926;--tx:#eee;--mu:#a09a8e;--bd:#44413b}}
 html{height:100%}
 body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:14px system-ui,-apple-system,"Segoe UI",sans-serif}
 #app{display:flex;flex-direction:column;height:100%}
-#bar{display:flex;gap:6px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--bd);background:var(--pn);flex:none;align-items:center}
-.sep{width:1px;background:var(--bd);flex:none;margin:0 2px;align-self:stretch}
-.b{border:1px solid var(--bd);background:var(--pn);color:var(--tx);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer;white-space:nowrap;flex:none}
-.b.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-#bar select{border:1px solid var(--bd);background:var(--pn);color:var(--tx);border-radius:8px;padding:6px;font:inherit;flex:none}
 #main{display:flex;flex:1;min-height:0}
 #view{position:relative;flex:1;min-width:0;overflow:hidden}
 #view canvas{display:block;touch-action:none}
-#hint{position:absolute;left:8px;top:8px;right:8px;pointer-events:none;font-size:12px;background:rgba(0,0,0,.65);color:#fff;padding:5px 9px;border-radius:8px;width:fit-content;max-width:90%}
+#hint{position:absolute;left:8px;bottom:8px;right:auto;top:auto;pointer-events:none;font-size:12px;background:rgba(0,0,0,.65);color:#fff;padding:5px 9px;border-radius:8px;width:fit-content;max-width:70%}
 .lab{position:absolute;left:0;top:0;pointer-events:none;font:600 11px system-ui,sans-serif;background:rgba(255,255,255,.92);color:#222;padding:1px 5px;border-radius:4px;border:1px solid #bbb;white-space:nowrap}
 .lab.op{background:#fff3e6;border-color:#d9622b}
+
+/* ===== BORANG BINA ===== */
+#buildForm{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--pn);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px 12px;z-index:8;display:flex;flex-direction:column;gap:8px;min-width:260px;max-width:92%}
+#buildForm.hidden{display:none}
+#buildForm .bf-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#buildForm .bf-head b{font-size:13px}
+#buildForm .bf-head button{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:var(--mu)}
+#buildForm .bf-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+#buildForm .bf-fields label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mu);margin:0}
+#buildForm .bf-fields input,#buildForm .bf-fields select{font:inherit;padding:4px 6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);width:100%}
+#buildForm .bf-actions{display:flex;gap:6px;justify-content:flex-end}
+#buildForm .bf-actions button{font:inherit;padding:6px 14px;border:1px solid var(--bd);border-radius:8px;cursor:pointer;background:var(--bg);color:var(--tx)}
+#buildForm .bf-actions button.primary{background:var(--ac);color:#fff;border-color:var(--ac)}
+
+/* ===== GIZMO ===== */
 .gizmo{position:absolute;left:0;top:0;transform:translate(-50%,-115%);background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:none;flex-direction:column;gap:3px;z-index:6;max-width:240px}
 .gizmo .gt{font:600 11px system-ui;padding:1px 4px;color:var(--mu)}
 .gizmo .gr{display:flex;flex-wrap:wrap;gap:3px}
 .gizmo button{font:11px system-ui;padding:4px 6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:6px;cursor:pointer}
 .gizmo button:hover{background:var(--ac);color:#fff;border-color:var(--ac)}
+
+/* ===== PANEL SISI ===== */
 #side{width:290px;flex:none;padding:10px;background:var(--pn);border-left:1px solid var(--bd);overflow:auto}
 #side h4{margin:12px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
 #side h4:first-child{margin-top:0}
@@ -38,7 +50,15 @@ body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:14px system-
 .dg{color:#c0392b}
 .sw{display:inline-block;width:26px;height:26px;border-radius:6px;border:2px solid var(--bd);margin-right:5px;cursor:pointer}
 .sw.on{border-color:var(--tx)}
-#layers{max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:3px}
+
+/* ===== LAPISAN BERGUGUS ===== */
+#layers{max-height:260px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:4px}
+.lg{margin-bottom:4px}
+.lg-head{font:600 11px system-ui;padding:5px 6px;cursor:pointer;border-radius:6px;background:var(--bg);display:flex;align-items:center;gap:6px}
+.lg-head:hover{background:var(--bd)}
+.lg-head .mu{margin-left:auto;font-weight:400}
+.lg-body{padding:2px 0 2px 8px}
+.lg-body.hidden{display:none}
 .ly{padding:4px 6px;border-radius:6px;cursor:pointer;font-size:12px;display:flex;gap:6px;align-items:center;border:1px solid transparent}
 .ly:hover{background:var(--bg)}
 .ly.on{background:var(--ac);color:#fff;border-color:var(--ac)}
@@ -46,13 +66,41 @@ body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:14px system-
 table{width:100%;border-collapse:collapse;font-size:13px}
 td{padding:3px 0;border-bottom:1px solid var(--bd)}td+td{text-align:right;font-weight:600}
 .mu{color:var(--mu);font-size:12px}
+
+/* ===== TOOLBAR KANAN ===== */
+#tools{width:66px;flex:none;display:flex;flex-direction:column;gap:4px;padding:6px 4px;background:var(--pn);border-left:1px solid var(--bd);overflow-y:auto;overflow-x:hidden}
+#tools button{width:100%;min-height:50px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;font:inherit;flex:none}
+#tools button .ti{font-size:18px;line-height:1}
+#tools button .tl{font-size:8px;line-height:1.1;text-align:center}
+#tools button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#tools button.util{min-height:40px}
+#tools button.util .ti{font-size:15px}
+#tools .tsep{height:1px;background:var(--bd);margin:2px 4px;flex:none}
+
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
-@media(max-width:760px){#main{flex-direction:column}#side{width:auto;max-height:46%;border-left:0;border-top:1px solid var(--bd)}}
+
+@media(max-width:760px){
+ #main{flex-direction:column}
+ #view{flex:1;min-height:0}
+ #side{width:auto;max-height:32%;border-left:0;border-top:1px solid var(--bd)}
+ #tools{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-left:0;border-top:1px solid var(--bd);padding:6px;gap:6px;max-height:64px}
+ #tools button{width:auto;min-height:0;flex-direction:row;gap:4px;padding:6px 10px;white-space:nowrap}
+ #tools button .tl{font-size:11px}
+ #tools .tsep{width:1px;height:auto;margin:4px 2px}
+ #buildForm{min-width:0;width:94%}
+}
 </style></head>
 <body>
-<div id="app"><div id="bar"></div>
-<div id="main"><div id="view"><div id="hint"></div><div id="gizmo" class="gizmo"></div></div>
-<div id="side"><h4>Warna</h4><div id="pal"></div><h4>Lapisan</h4><div id="layers"></div><h4>Pilihan</h4><div id="props"></div><h4>Ringkasan bahan</h4><div id="sum"></div></div></div></div>
+<div id="app"><div id="main">
+<div id="view"><div id="hint"></div><div id="buildForm" class="hidden"></div><div id="gizmo" class="gizmo"></div></div>
+<div id="side">
+ <h4>Lapisan</h4><div id="layers"></div>
+ <h4>Warna</h4><div id="pal"></div>
+ <h4>Pilihan</h4><div id="props"></div>
+ <h4>Ringkasan bahan</h4><div id="sum"></div>
+</div>
+<div id="tools"></div>
+</div></div>
 <div id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FontLoader.js"></script>
@@ -62,20 +110,22 @@ const $=s=>document.querySelector(s),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),r2
 
 /* ================= ALAT & ITEM ================= */
 const TOOLS={
- sel:['☝️','Pilih','Klik objek pada 3D untuk pilih. Gunakan butang pada objek untuk putar / gerak. Seret objek untuk gerakkan.'],
- wall:['🧱','Dinding zink','Klik titik mula, kemudian titik seterusnya (bersambung). Klik titik sama / Esc untuk tamat.'],
- door:['🚪','Pintu','Klik pada dinding untuk letak pintu.'],
- win:['🪟','Tingkap','Klik pada dinding untuk letak tingkap.'],
- serve:['🛒','Tingkap jual','Klik pada dinding: bukaan jualan dengan para dan bidai.'],
- kaunter:['▭','Kaunter','Klik lantai untuk letak kaunter.'],
- rak:['🗄️','Rak','Klik lantai untuk letak rak.'],
- meja:['🪑','Meja','Klik lantai untuk letak meja.'],
- fridge:['❄️','Peti sejuk','Klik lantai untuk letak peti sejuk.'],
- tiang:['⬛','Tiang','Klik lantai untuk letak tiang kerangka (hollow / C-channel).'],
- galang:['➖','Galang','Klik lantai untuk letak galang / rasuk kerangka.'],
- sign:['🪧','Papan tanda','Klik lantai untuk letak papan tanda. Boleh taip teks & pilih huruf timbul / tenggelam.'],
- skru:['🔩','Skru','Klik pada permukaan untuk letak skru. Skru akan melekat pada bahagian itu.'],
- del:['🗑️','Padam','Klik objek untuk padam.']
+ sel:{icon:'☝️',name:'Pilih',tip:'Klik objek pada 3D untuk pilih. Seret objek untuk gerakkan. Butang pada objek untuk putar / gerak.'},
+ kerangka:{icon:'🏗️',name:'Kerangka',tip:'Masukkan panjang, lebar, tinggi untuk bina rangka kios (4 tiang + galang).'},
+ dinding:{icon:'🧱',name:'Dinding',tip:'Isi borang untuk bina dinding, ATAU klik dua titik di lantai untuk lukis dinding.'},
+ bumbung:{icon:'🏠',name:'Bumbung',tip:'Masukkan panjang, lebar, aras Y untuk letak panel bumbung.'},
+ tiang:{icon:'⬛',name:'Tiang',tip:'Klik lantai untuk letak tiang kerangka.'},
+ galang:{icon:'➖',name:'Galang',tip:'Klik lantai untuk letak galang kerangka.'},
+ door:{icon:'🚪',name:'Pintu',tip:'Klik pada dinding untuk letak pintu.'},
+ win:{icon:'🪟',name:'Tingkap',tip:'Klik pada dinding untuk letak tingkap.'},
+ serve:{icon:'🛒',name:'Tingkap jual',tip:'Klik pada dinding: bukaan jualan dengan para dan bidai.'},
+ kaunter:{icon:'▭',name:'Kaunter',tip:'Klik lantai untuk letak kaunter.'},
+ rak:{icon:'🗄️',name:'Rak',tip:'Klik lantai untuk letak rak.'},
+ meja:{icon:'🪑',name:'Meja',tip:'Klik lantai untuk letak meja.'},
+ fridge:{icon:'❄️',name:'Peti sejuk',tip:'Klik lantai untuk letak peti sejuk.'},
+ sign:{icon:'🪧',name:'Papan tanda',tip:'Klik lantai untuk letak papan tanda. Huruf timbul / tenggelam boleh dipilih.'},
+ skru:{icon:'🔩',name:'Skru',tip:'Klik pada permukaan untuk letak skru. Skru melekat pada bahagian itu.'},
+ del:{icon:'🗑️',name:'Padam',tip:'Klik objek untuk padam.'}
 };
 const ITEMS={
  kaunter:{n:'Kaunter',w:1.5,d:.6,h:.9,y:0,color:'#8b5e3c',fin:'kayu'},
@@ -84,6 +134,7 @@ const ITEMS={
  fridge:{n:'Peti sejuk',w:.7,d:.7,h:1.8,y:0,color:'#e8eef2',fin:'acp'},
  tiang:{n:'Tiang kerangka',w:.075,d:.035,h:2.4,y:0,color:'#9aa3b0',fin:'besi',frame:1,prof:'c75'},
  galang:{n:'Galang kerangka',w:2.4,d:.035,h:.075,y:2.2,color:'#9aa3b0',fin:'besi',frame:1,prof:'c75'},
+ bumbung:{n:'Bumbung',w:2.6,d:2.1,h:.06,y:2.4,color:'#8a95a0',fin:'zink'},
  sign:{n:'Papan tanda',w:1.2,d:.06,h:.4,y:1.8,color:'#d9622b',fin:'akrilik',sign:1,text:'KIOS SAYA',emboss:'timbul',hd:.02,textColor:'#ffffff'}
 };
 const OPS={door:{n:'Pintu',w:.9,h:2,y:0},win:{n:'Tingkap',w:1,h:.8,y:1.1},serve:{n:'Tingkap jual',w:1.6,h:.9,y:1.05}};
@@ -98,12 +149,31 @@ const PROF={
  c100:{n:'C-channel 100',w:.1,d:.05,t:.002,k:'c'}
 };
 const PAL=['#cfd4d8','#4a7fb5','#b5473f','#f1efe9','#3f7d5a','#e0a526'];
+const BUILD_FIELDS={
+ kerangka:[['px','Panjang',2.0],['pz','Lebar',1.5],['py','Tinggi',2.4]],
+ dinding:[['len','Panjang',3.0],['h','Tinggi',2.4],['t','Tebal',0.05]],
+ bumbung:[['px','Panjang',2.6],['pz','Lebar',2.1],['py','Aras Y',2.4]],
+ tiang:[['h','Tinggi',2.4],['w','Lebar',0.075],['d','Dalam',0.035]],
+ galang:[['w','Panjang',2.4],['h','Tinggi',0.075],['d','Dalam',0.035]],
+ kaunter:[['w','Lebar',1.5],['d','Dalam',0.6],['h','Tinggi',0.9]],
+ rak:[['w','Lebar',1.0],['d','Dalam',0.4],['h','Tinggi',1.8]],
+ meja:[['w','Lebar',0.8],['d','Dalam',0.8],['h','Tinggi',0.75]],
+ fridge:[['w','Lebar',0.7],['d','Dalam',0.7],['h','Tinggi',1.8]],
+ sign:[['w','Lebar',1.2],['h','Tinggi',0.4],['d','Tebal',0.06]]
+};
+const PROFILE_TOOLS=['kerangka','tiang','galang'];
+const TOOL_LAYOUT=['sel','sep','kerangka','dinding','bumbung','sep','tiang','galang','sep','door','win','serve','sep','kaunter','rak','meja','fridge','sign','skru','sep','del'];
+const CONN_TOOLS=['dinding','kerangka','tiang','galang'];
 
-const STORE='kios3d_v3';
-let S={walls:[],items:[],nid:1},hist=[],sel=null,tool='sel',start=null,roof=true,dims=true,plan=false,cur=PAL[0],saved=null;
+/* ================= STATE ================= */
+const STORE='kios3d_v4';
+let S={walls:[],items:[],nid:1};
+let hist=[],sel=null,tool='sel',start=null;
+let dims=true,plan=false,cur=PAL[0],saved=null;
 let unit=localStorage.getItem('kios3d_unit')||'m';if(unit!=='in')unit='m';
+let expandedLayers=new Set(['kerangka','dinding','bumbung','interior']);
+let connectionPoints=[],highlightedConn=null;
 
-/* ---------- muat & migrasi ---------- */
 try{const j=localStorage.getItem(STORE);if(j){const p=JSON.parse(j);if(p&&p.walls)S=p}}catch(_){}
 (function migrate(){
  if(!S.items)S.items=[];if(!S.nid)S.nid=1;
@@ -117,7 +187,7 @@ try{const j=localStorage.getItem(STORE);if(j){const p=JSON.parse(j);if(p&&p.wall
  });
 })();
 
-const save=()=>{hist.push(JSON.stringify(S));if(hist.length>80)hist.shift()};
+const save=()=>{hist.push(JSON.stringify(S));if(hist.length>100)hist.shift()};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1800)};
 const SNAP=.05,sn=v=>Math.round(v/SNAP)*SNAP;
 const wlen=w=>Math.hypot(w.x2-w.x1,w.z2-w.z1);
@@ -125,17 +195,17 @@ const IN=39.37007874,US=()=>unit==='in'?'in':'m';
 const toDisp=v=>unit==='in'?v*IN:v,fromDisp=v=>unit==='in'?v/IN:v;
 const fmtLen=v=>unit==='in'?(v*IN).toFixed(1)+' in':v.toFixed(2)+' m';
 
-/* ================= THREE.JS ================= */
+/* ================= THREE ================= */
 const view=$('#view'),R=new THREE.WebGLRenderer({antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;view.appendChild(R.domElement);
 const cv=R.domElement,scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe6ea);
 const cam=new THREE.PerspectiveCamera(40,1,.1,300);
 scene.add(new THREE.HemisphereLight(0xffffff,0x998877,.85));
 const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,10,6);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
-Object.assign(dl.shadow.camera,{left:-14,right:14,top:14,bottom:-14});scene.add(dl);
-const gnd=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({color:0xcfc9bb,roughness:1}));
+Object.assign(dl.shadow.camera,{left:-16,right:16,top:16,bottom:-16});scene.add(dl);
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:0xcfc9bb,roughness:1}));
 gnd.rotation.x=-Math.PI/2;gnd.position.y=-.07;gnd.receiveShadow=true;scene.add(gnd);
-const grid=new THREE.GridHelper(60,60,0x8a8578,0xb0aa9c);grid.position.y=-.065;scene.add(grid);
+const grid=new THREE.GridHelper(80,80,0x8a8578,0xb0aa9c);grid.position.y=-.065;scene.add(grid);
 const world=new THREE.Group();scene.add(world);
 const mark=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.04,16),new THREE.MeshBasicMaterial({color:0xd9622b}));mark.visible=false;scene.add(mark);
 const prev=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xd9622b}));prev.visible=false;scene.add(prev);
@@ -165,7 +235,7 @@ function bx(w,h,d,mat,corr){const g=new THREE.BoxGeometry(Math.max(w,.001),Math.
  return new THREE.Mesh(g,mat)}
 function put(g,m,x,y,z,ref){m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;if(ref)m.userData.ref=ref;g.add(m);return m}
 
-/* --- profil kerangka --- */
+/* profil kerangka */
 function cShape(a,b,t){const hw=a/2,hb=b/2,s=new THREE.Shape();
  s.moveTo(-hw,-hb);s.lineTo(hw,-hb);s.lineTo(hw,-hb+t);s.lineTo(-hw+t,-hb+t);
  s.lineTo(-hw+t,hb-t);s.lineTo(hw,hb-t);s.lineTo(hw,hb);s.lineTo(-hw,hb);s.closePath();return s}
@@ -182,7 +252,7 @@ function secGeom(profKey,a,b,len){
  const g=new THREE.ExtrudeGeometry(shape,{depth:len,bevelEnabled:false,steps:1,curveSegments:1});
  g.translate(0,0,-len/2);g.rotateX(-Math.PI/2);g.computeVertexNormals();return g}
 
-/* --- papan tanda teks --- */
+/* papan tanda */
 const signCache={};
 function lum(hex){const n=parseInt(hex.slice(1),16);return((0.299*((n>>16)&255)+0.587*((n>>8)&255)+0.114*(n&255))/255)}
 function signTex(txt,w,h,bg){
@@ -200,15 +270,12 @@ function signTex(txt,w,h,bg){
  x.fillText(txt,W/2,H/2);
  const tex=new THREE.CanvasTexture(c);signCache[key]=tex;return tex;
 }
-
-/* font 3D */
 let font=null;
 (function loadFont(){
  if(!THREE.FontLoader)return;
  new THREE.FontLoader().load('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/fonts/helvetiker_bold.typeface.json',
   f=>{font=f;rebuild()},undefined,()=>{});
 })();
-
 const textGeoCache={},panelGeoCache={};
 function textGeo(txt,W,H,depth){
  const key=txt+'|'+r2(W)+'|'+r2(H)+'|'+r2(depth);
@@ -249,8 +316,6 @@ function panelWithHoles(txt,W,H,thick){
   panelGeoCache[key]=geo;return geo;
  }catch(e){return null}
 }
-
-/* skru */
 function screwGroupMesh(size){
  size=size||1;
  const g=new THREE.Group();
@@ -266,24 +331,64 @@ function screwGroupMesh(size){
 }
 const ghostScrew=screwGroupMesh(1);ghostScrew.visible=false;scene.add(ghostScrew);
 
+/* ================= TITIK SAMBUNGAN ================= */
+function computeConnections(){
+ const pts=[],tol=.04;
+ const addPt=(x,y,z)=>{
+  for(const p of pts){
+   if(Math.abs(p.x-x)<tol&&Math.abs(p.y-y)<tol&&Math.abs(p.z-z)<tol){p.refs++;return p}
+  }
+  const p={x,y,z,refs:1};pts.push(p);return p;
+ };
+ S.walls.forEach(w=>{
+  addPt(w.x1,0,w.z1);addPt(w.x2,0,w.z2);
+  addPt(w.x1,w.h,w.z1);addPt(w.x2,w.h,w.z2);
+ });
+ S.items.forEach(i=>{
+  if(i.kind==='tiang'){
+   addPt(i.x,i.y||0,i.z);addPt(i.x,(i.y||0)+i.h,i.z);
+  }
+ });
+ return pts;
+}
+function snapToConn(x,z){
+ let best=null,bd=.18*.18;
+ for(const p of connectionPoints){
+  if(p.y>.5)continue;
+  const d=(p.x-x)**2+(p.z-z)**2;
+  if(d<bd){bd=d;best=p}
+ }
+ return best;
+}
+function highlightConn(p){
+ if(highlightedConn&&highlightedConn!==p&&highlightedConn.mesh){
+  highlightedConn.mesh.material.color.setHex(highlightedConn.refs>=2?0xff3030:0x4a90d9);
+  highlightedConn.mesh.material.opacity=highlightedConn.refs>=2?.9:.5;
+ }
+ highlightedConn=p;
+ if(p&&p.mesh){
+  p.mesh.material.color.setHex(0xff2020);
+  p.mesh.material.opacity=1;
+ }
+}
+
 /* ================= BINA SEMULA ================= */
 let labs=[],gm={},screwWorld={};
 function addLab(txt,x,y,z,cls){const e=document.createElement('div');e.className='lab '+(cls||'');e.textContent=txt;view.appendChild(e);labs.push({el:e,v:new THREE.Vector3(x,y,z)})}
 
 function rebuild(){
  world.traverse(o=>o.geometry&&o.geometry.dispose());world.clear();
- labs.forEach(l=>l.el.remove());labs=[];gm={};screwWorld={};
+ labs.forEach(l=>l.el.remove());labs=[];gm={};screwWorld={};connectionPoints=[];
  const hi=(t,id)=>sel&&sel.t===t&&sel.id===id;
  const xs=[],zs=[];let maxH=2;
 
- /* --- dinding --- */
+ /* dinding */
  S.walls.forEach(w=>{
   const L=wlen(w);if(L<.001)return;
   const ux=(w.x2-w.x1)/L,uz=(w.z2-w.z1)/L,g=new THREE.Group(),T=w.t||.05;
   g.position.set((w.x1+w.x2)/2,0,(w.z1+w.z2)/2);
   g.rotation.y=-Math.atan2(w.z2-w.z1,w.x2-w.x1);
-  g.userData.ref={t:'wall',id:w.id};
-  gm['wall:'+w.id]=g;
+  g.userData.ref={t:'wall',id:w.id};gm['wall:'+w.id]=g;
   xs.push(w.x1,w.x2);zs.push(w.z1,w.z2);maxH=Math.max(maxH,w.h);
   const zk=w.fin==='zink';
   const mat=M(w.color,hi('wall',w.id),zk,w.fin);
@@ -312,20 +417,20 @@ function rebuild(){
   if(dims)addLab(fmtLen(L),(w.x1+w.x2)/2+(plan?-uz*.3:0),w.h+.15,(w.z1+w.z2)/2+(plan?ux*.3:0));
  });
 
- /* --- item (kecuali skru) --- */
+ /* item */
  S.items.forEach(i=>{
   if(i.kind==='skru')return;
   const h=hi('item',i.id),mat=M(i.color,h,false,i.fin);
   const g=new THREE.Group();
   g.position.set(i.x,i.y||0,i.z);g.rotation.y=i.rot||0;
-  g.userData.ref={t:'item',id:i.id};
-  gm['item:'+i.id]=g;
-
+  g.userData.ref={t:'item',id:i.id};gm['item:'+i.id]=g;
   if(i.kind==='tiang'){
    put(g,new THREE.Mesh(secGeom(i.prof,i.w,i.d,i.h),mat),0,i.h/2,0);
   }else if(i.kind==='galang'){
    const geo=secGeom(i.prof,i.h,i.d,i.w);geo.rotateZ(-Math.PI/2);
    put(g,new THREE.Mesh(geo,mat),0,i.h/2,0);
+  }else if(i.kind==='bumbung'){
+   put(g,bx(i.w,i.h,i.d,mat),0,i.h/2,0);
   }else if(i.kind==='sign'){
    const d=Math.max(i.d||.06,.01),w=i.w,hh=i.h,mode=i.emboss||'timbul',hd=clamp(i.hd||.02,.002,.15);
    const tc=i.textColor||'#ffffff',txt=(i.text||'').trim();
@@ -362,7 +467,7 @@ function rebuild(){
 
  world.updateMatrixWorld(true);
 
- /* --- skru (terlekat pada induk) --- */
+ /* skru */
  S.items.forEach(i=>{
   if(i.kind!=='skru'||!i.parent)return;
   const pg=gm[i.parent.t+':'+i.parent.id];if(!pg)return;
@@ -379,17 +484,30 @@ function rebuild(){
   }
  });
 
- /* --- lantai & bumbung --- */
+ /* lantai */
  if(S.walls.length){
   const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
   const W=x1-x0,D=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;
   const f=bx(W+.1,.06,D+.1,M('#b9b4aa',0,0,'cat'));f.position.set(cx,-.03,cz);f.receiveShadow=true;world.add(f);
-  if(roof&&!plan){
-   const RD=D+.6,a=Math.atan(.25/RD),r=bx(W+.6,.04,RD,M('#8a95a0',0,1,'zink'),1);
-   r.position.set(cx,maxH+.16,cz);r.rotation.x=a;r.castShadow=true;world.add(r);
-  }
  }
  world.updateMatrixWorld(true);
+
+ /* titik sambungan */
+ connectionPoints=computeConnections();
+ const showConn=CONN_TOOLS.includes(tool);
+ connectionPoints.forEach(c=>{
+  const r=c.refs>=2?.055:.04;
+  const col=c.refs>=2?0xff3030:0x4a90d9;
+  const sph=new THREE.Mesh(
+   new THREE.SphereGeometry(r,12,8),
+   new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:c.refs>=2?.9:.5})
+  );
+  sph.position.set(c.x,c.y,c.z);
+  sph.raycast=()=>{};
+  sph.visible=showConn;
+  world.add(sph);
+  c.mesh=sph;
+ });
 }
 
 /* ================= KAMERA ================= */
@@ -413,8 +531,7 @@ function findTopGroup(obj){let o=obj;
 cv.addEventListener('pointerdown',e=>{
  cv.setPointerCapture(e.pointerId);
  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
- down={x:e.clientX,y:e.clientY,moved:ptrs.size>1};
- drag=null;
+ down={x:e.clientX,y:e.clientY,moved:ptrs.size>1};drag=null;
  if(ptrs.size===1&&tool==='sel'&&e.button===0&&!e.shiftKey){
   const hit=pick(e);
   if(hit&&hit.ref.t!=='wall')beginDrag(hit,e);
@@ -452,8 +569,7 @@ function dragMove(e){
  if(drag.t==='item'){
   const it=S.items.find(a=>a.id===drag.ref.id);if(!it)return;
   const p=groundPt(e);if(!p)return;
-  it.x=r2(sn(p.x+drag.ox));it.z=r2(sn(p.z+drag.oz));
-  rebuild();
+  it.x=r2(sn(p.x+drag.ox));it.z=r2(sn(p.z+drag.oz));rebuild();
  }else if(drag.t==='op'){
   const w=S.walls.find(a=>a.id===drag.ref.wid);if(!w)return;
   const o=w.ops.find(a=>a.id===drag.ref.id);if(!o)return;
@@ -476,9 +592,12 @@ cv.addEventListener('wheel',e=>{e.preventDefault();rad=clamp(rad*Math.exp(e.delt
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 
 function hover(e){
- if(tool==='wall'){
+ if(tool==='dinding'){
   const p=groundPt(e);if(!p)return;
-  const x=r2(sn(p.x)),z=r2(sn(p.z));
+  let x=r2(sn(p.x)),z=r2(sn(p.z));
+  const near=snapToConn(x,z);
+  if(near){x=near.x;z=near.z}
+  highlightConn(near);
   mark.position.set(x,.03,z);mark.visible=true;ghostScrew.visible=false;
   if(start){
    const L=Math.hypot(x-start.x,z-start.z);
@@ -514,20 +633,24 @@ function hover(e){
   return;
  }
  mark.visible=false;prev.visible=false;ghostScrew.visible=false;pl.el.style.visibility='hidden';
+ highlightConn(null);
 }
 const pl={el:document.createElement('div'),v:new THREE.Vector3()};
 pl.el.className='lab op';pl.el.style.visibility='hidden';view.appendChild(pl.el);
 function stopDraw(){start=null;prev.visible=false;pl.el.style.visibility='hidden'}
 
-/* ================= TINDAKAN ================= */
+/* ================= KLIK ================= */
 function click(e){
- if(tool==='wall'){
+ if(tool==='dinding'){
   const p=groundPt(e);if(!p)return;
-  const x=r2(sn(p.x)),z=r2(sn(p.z));
+  let x=r2(sn(p.x)),z=r2(sn(p.z));
+  const near=snapToConn(x,z);
+  if(near){x=near.x;z=near.z}
   if(!start){start={x,z};return}
   if(Math.hypot(x-start.x,z-start.z)<.15){stopDraw();return}
+  const dims=readBuildDims('dinding');
   save();
-  S.walls.push({id:S.nid++,x1:start.x,z1:start.z,x2:x,z2:z,h:2.4,t:.05,color:cur,fin:'zink',ops:[]});
+  S.walls.push({id:S.nid++,x1:start.x,z1:start.z,x2:x,z2:z,h:dims.h||2.4,t:dims.t||.05,color:cur,fin:'zink',ops:[]});
   start={x,z};render();return;
  }
  if(tool==='skru'){
@@ -546,12 +669,14 @@ function click(e){
  }
  if(ITEMS[tool]){
   const p=groundPt(e);if(!p)return;
+  const dims=readBuildDims(tool);
   save();
   const d=ITEMS[tool];
   const it={id:S.nid++,kind:tool,x:r2(sn(p.x)),z:r2(sn(p.z)),y:d.y||0,rot:0,
-   w:d.w,d:d.d,h:d.h,color:d.color,fin:d.fin||'cat'};
-  if(d.frame)it.prof='c75';
+   w:dims.w||d.w,d:dims.d||d.d,h:dims.h||d.h,color:d.color,fin:d.fin||'cat'};
+  if(d.frame)it.prof=dims.prof||'c75';
   if(d.sign){it.text=d.text;it.emboss='timbul';it.hd=.02;it.textColor=lum(d.color)>.6?'#111111':'#ffffff'}
+  it.layer=it.kind==='tiang'||it.kind==='galang'?'kerangka':it.kind==='bumbung'?'bumbung':'interior';
   S.items.push(it);sel={t:'item',id:it.id};render();return;
  }
  const h=pick(e);
@@ -595,8 +720,6 @@ function getSel(){
  const w=S.walls.find(a=>a.id===sel.wid);
  return w&&w.ops.find(a=>a.id===sel.id);
 }
-
-/* penjajaran */
 function nearestWall(x,z){let best=null;
  S.walls.forEach(w=>{
   const L=wlen(w);if(L<.01)return;
@@ -619,6 +742,112 @@ function snapToWall(it){const b=nearestWall(it.x,it.z);if(!b)return false;
  it.x=r2(b.px+Math.sin(a)*off);it.z=r2(b.pz+Math.cos(a)*off);
  return true}
 
+/* ================= BORANG BINA ================= */
+function showBuildForm(toolKey){
+ const fields=BUILD_FIELDS[toolKey];if(!fields)return;
+ const bf=$('#buildForm');
+ bf.classList.remove('hidden');
+ let html='<div class="bf-head"><b>Bina '+TOOLS[toolKey].name+'</b><button id="bfClose">×</button></div>';
+ html+='<div class="bf-fields">';
+ fields.forEach(([k,label,def])=>{
+  html+=`<label>${label} (${US()})<input type="number" data-f="${k}" value="${r2(toDisp(def))}" step="${unit==='in'?0.5:0.05}" min="0.01"></label>`;
+ });
+ if(PROFILE_TOOLS.includes(toolKey)){
+  html+=`<label style="grid-column:1/-1">Profil<select data-f="prof">${Object.keys(PROF).map(k=>`<option value="${k}"${k==='c75'?' selected':''}>${PROF[k].n}</option>`).join('')}</select></label>`;
+ }
+ html+='</div>';
+ html+='<div class="bf-actions"><button class="primary" id="bfBuild">Bina</button></div>';
+ bf.innerHTML=html;
+ $('#bfClose').onclick=()=>{bf.classList.add('hidden')};
+ $('#bfBuild').onclick=()=>doBuild(toolKey);
+}
+function hideBuildForm(){$('#buildForm').classList.add('hidden')}
+function readBuildDims(toolKey){
+ const fields=BUILD_FIELDS[toolKey]||[];
+ const d={};
+ fields.forEach(([k,,def])=>{
+  const el=document.querySelector(`#bfFields input[data-f="${k}"]`);
+  let v=el?parseFloat(el.value):def;
+  if(isNaN(v))v=def;
+  d[k]=fromDisp(v);
+ });
+ const pe=document.querySelector('#bfFields select[data-f="prof"]');
+ if(pe)d.prof=pe.value;
+ return d;
+}
+function doBuild(toolKey){
+ const d=readBuildDims(toolKey);
+ save();
+ const cx=r2(sn(tgt.x)),cz=r2(sn(tgt.z));
+ if(toolKey==='dinding'){
+  const w=buildWall(d,cx,cz);sel={t:'wall',id:w.id};
+ }else if(toolKey==='kerangka'){
+  const arr=buildFrameItems(d,cx,cz);S.items.push(...arr);sel={t:'item',id:arr[0].id};
+ }else if(toolKey==='bumbung'){
+  const it=buildRoof(d,cx,cz);S.items.push(it);sel={t:'item',id:it.id};
+ }else if(toolKey==='tiang'||toolKey==='galang'){
+  const it=buildFramePiece(toolKey,d,cx,cz);S.items.push(it);sel={t:'item',id:it.id};
+ }else{
+  const it=buildFurniture(toolKey,d,cx,cz);S.items.push(it);sel={t:'item',id:it.id};
+ }
+ render();
+ toast('Dibina: '+TOOLS[toolKey].name);
+}
+
+/* ================= FUNGSI BINA ================= */
+function buildWall(d,cx,cz){
+ const len=Math.max(d.len||3,.2),h=d.h||2.4,t=d.t||.05;
+ let x1=cx-len/2,x2=cx+len/2;
+ const c1=snapToConn(x1,cz);if(c1){x1=c1.x}
+ const c2=snapToConn(x2,cz);if(c2){x2=c2.x}
+ const w={id:S.nid++,x1:r2(x1),z1:cz,x2:r2(x2),z2:cz,h,t,color:cur,fin:'zink',ops:[]};
+ S.walls.push(w);return w;
+}
+function buildFrameItems(d,cx,cz){
+ const px=Math.max(d.px||2,.1),pz=Math.max(d.pz||1.5,.1),py=Math.max(d.py||2.4,.1);
+ const p=PROF[d.prof]||PROF.c75;const items=[];const hw=px/2,hd=pz/2;
+ [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].forEach(([dx,dz])=>{
+  items.push({id:S.nid++,kind:'tiang',x:r2(cx+dx),z:r2(cz+dz),y:0,rot:0,
+   w:p.w,d:p.d,h:py,color:'#9aa3b0',fin:'besi',prof:d.prof,layer:'kerangka'});
+ });
+ [-hd,hd].forEach(dz=>{
+  [0,py-p.w].forEach(y=>{
+   items.push({id:S.nid++,kind:'galang',x:r2(cx),z:r2(cz+dz),y:r2(y),rot:0,
+    w:r2(px),d:p.d,h:p.w,color:'#9aa3b0',fin:'besi',prof:d.prof,layer:'kerangka'});
+  });
+ });
+ [-hw,hw].forEach(dx=>{
+  [0,py-p.w].forEach(y=>{
+   items.push({id:S.nid++,kind:'galang',x:r2(cx+dx),z:r2(cz),y:r2(y),rot:Math.PI/2,
+    w:r2(pz),d:p.d,h:p.w,color:'#9aa3b0',fin:'besi',prof:d.prof,layer:'kerangka'});
+  });
+ });
+ return items;
+}
+function buildFramePiece(kind,d,cx,cz){
+ const p=PROF[d.prof]||PROF.c75;
+ if(kind==='tiang'){
+  return {id:S.nid++,kind:'tiang',x:r2(cx),z:r2(cz),y:0,rot:0,
+   w:d.w||p.w,d:d.d||p.d,h:d.h||2.4,color:'#9aa3b0',fin:'besi',prof:d.prof,layer:'kerangka'};
+ }
+ return {id:S.nid++,kind:'galang',x:r2(cx),z:r2(cz),y:2.0,rot:0,
+  w:d.w||2.4,d:d.d||p.d,h:d.h||p.w,color:'#9aa3b0',fin:'besi',prof:d.prof,layer:'kerangka'};
+}
+function buildRoof(d,cx,cz){
+ return {id:S.nid++,kind:'bumbung',x:r2(cx),z:r2(cz),y:r2(d.py||2.4),rot:0,
+  w:r2(d.px||2.6),d:r2(d.pz||2.1),h:.06,color:'#8a95a0',fin:'zink',layer:'bumbung'};
+}
+function buildFurniture(kind,d,cx,cz){
+ const def=ITEMS[kind];
+ const it={id:S.nid++,kind,x:r2(cx),z:r2(cz),y:def.y||0,rot:0,
+  w:d.w||def.w,d:d.d||def.d,h:d.h||def.h,color:def.color,fin:def.fin||'cat',layer:'interior'};
+ if(kind==='sign'){
+  it.text='KIOS SAYA';it.emboss='timbul';it.hd=.02;
+  it.textColor=lum(def.color)>.6?'#111111':'#ffffff';
+ }
+ return it;
+}
+
 /* ================= PANEL SIFAT ================= */
 function nf(k,label,val,mn,mx,st,deg){
  if(deg)return `<label>${label} °<input type="number" data-k="${k}" data-deg="1" value="${r2(val)}" min="${mn}" max="${mx}" step="${st||15}"></label>`;
@@ -630,7 +859,7 @@ const finSel=c=>'<label>Kemasan<select data-k="fin">'+Object.keys(FIN).map(k=>`<
 
 function props(){
  const o=getSel(),el=$('#props');
- if(!o){sel=null;el.innerHTML='<p class="mu">Tiada pilihan. Klik objek pada paparan 3D atau lapisan di atas.</p>';return}
+ if(!o){sel=null;el.innerHTML='<p class="mu">Tiada pilihan. Klik objek pada 3D atau lapisan.</p>';return}
  let h='';
  if(sel.t==='wall'){
   h+='<b>Dinding</b>';
@@ -642,7 +871,7 @@ function props(){
  }else if(sel.t==='item'){
   const f=ITEMS[o.kind]||{n:o.kind};
   h+='<b>'+f.n+'</b>';
-  h+='<div class="grid2">'+nf('x','X',o.x,-60,60,.05)+nf('z','Z',o.z,-60,60,.05)+nf('y','Aras Y',o.y||0,0,12,.05)+nf('rot','Putaran',(o.rot||0)/DEG,-360,360,15,1)+'</div>';
+  h+='<div class="grid2">'+nf('x','X',o.x,-60,60,.05)+nf('z','Z',o.z,-60,60,.05)+nf('y','Aras Y',o.y||0,0,15,.05)+nf('rot','Putaran',(o.rot||0)/DEG,-360,360,15,1)+'</div>';
   if(o.kind==='galang'){
    h+=nf('w','Panjang',o.w,.1,30,.05);
    h+=nf('h','Tinggi profil',o.h,.01,.6,.005);
@@ -651,11 +880,15 @@ function props(){
    h+=nf('h','Tinggi',o.h,.05,15,.05);
    h+=nf('w','Lebar profil',o.w,.01,.6,.005);
    h+=nf('d','Dalam profil',o.d,.01,.6,.005);
+  }else if(o.kind==='bumbung'){
+   h+=nf('w','Panjang',o.w,.1,30,.05);
+   h+=nf('d','Lebar',o.d,.1,30,.05);
+   h+=nf('h','Tebal',o.h,.01,.5,.005);
   }else if(o.kind==='sign'){
    h+=nf('w','Lebar',o.w,.1,15,.05);
    h+=nf('h','Tinggi',o.h,.05,6,.05);
    h+=nf('d','Tebal',o.d,.005,.5,.005);
-   h+=nf('y','Aras Y',o.y||0,0,12,.05);
+   h+=nf('y','Aras Y',o.y||0,0,15,.05);
    h+='<label>Teks<input type="text" data-k="text" value="'+(o.text||'')+'" style="width:120px"></label>';
    h+='<label>Huruf<select data-k="emboss">'+['timbul','tenggelam','rata'].map(v=>`<option value="${v}"${(o.emboss||'timbul')===v?' selected':''}>${v}</option>`).join('')+'</select></label>';
    h+=nf('hd','Kedalaman huruf',o.hd||.02,.002,.15,.002);
@@ -674,7 +907,7 @@ function props(){
  }else if(sel.t==='screw'){
   h+='<b>Skru</b>';
   h+='<label>Saiz<input type="number" data-k="size" data-raw="1" value="'+(o.size||1)+'" min="0.3" max="5" step="0.1"></label>';
-  h+='<p class="mu">Skru terlekat pada bahagian induk. Bila induk bergerak, skru ikut.</p>';
+  h+='<p class="mu">Skru terlekat pada bahagian induk.</p>';
  }else{
   h+='<b>'+OPS[o.type].n+'</b>';
   h+='<div class="grid2">'+nf('t','Kedudukan',o.t,0,80,.05)+nf('y','Paras bawah',o.y,0,6,.05)+nf('w','Lebar',o.w,.2,10,.05)+nf('h','Tinggi',o.h,.2,5,.05)+'</div>';
@@ -683,31 +916,26 @@ function props(){
  h+='<button class="b dg" data-a="del">Padam</button>';
  el.innerHTML=h;
 }
-
 $('#props').addEventListener('change',e=>{
  const el=e.target,k=el.dataset.k;if(!k)return;
  const o=getSel();if(!o)return;
  save();
  if(el.tagName==='SELECT'){
   o[k]=el.value;
-  if(k==='prof'){
-   const p=PROF[el.value];
-   if(p){if(o.kind==='galang'){o.h=p.w;o.d=p.d}else{o.w=p.w;o.d=p.d}}
-  }
+  if(k==='prof'){const p=PROF[el.value];
+   if(p){if(o.kind==='galang'){o.h=p.w;o.d=p.d}else{o.w=p.w;o.d=p.d}}}
  }else if(el.type==='text'){o[k]=el.value}
  else if(el.type==='color'){o[k]=el.value}
  else if(el.dataset.raw){o[k]=parseFloat(el.value)||1}
  else{
   let v=parseFloat(el.value);if(isNaN(v)){render();return}
   const mn=parseFloat(el.min),mx=parseFloat(el.max);
-  if(!isNaN(mn))v=Math.max(mn,v);
-  if(!isNaN(mx))v=Math.min(mx,v);
+  if(!isNaN(mn))v=Math.max(mn,v);if(!isNaN(mx))v=Math.min(mx,v);
   if(el.dataset.deg)v*=DEG;else v=fromDisp(v);
   o[k]=v;
  }
  render();
 });
-
 $('#props').addEventListener('click',e=>{
  const a=e.target.dataset.a,o=getSel();if(!a||!o)return;
  if(a==='del')return del(sel);
@@ -724,53 +952,74 @@ $('#props').addEventListener('click',e=>{
  render();
 });
 
-function drawPal(){$('#pal').innerHTML=PAL.map(c=>`<span class="sw${c===cur?' on':''}" data-c="${c}" style="background:${c}"></span>`).join('')}
-$('#pal').addEventListener('click',e=>{
- const c=e.target.dataset.c;if(!c)return;
- cur=c;const o=getSel();
- if(o&&(sel.t==='wall'||sel.t==='item')){save();o.color=c}
- render();
-});
-
 /* ================= LAPISAN ================= */
+function getItemLayer(i){
+ if(i.kind==='skru'&&i.parent){
+  if(i.parent.t==='wall')return 'dinding';
+  const parent=S.items.find(a=>a.id===i.parent.id);
+  return parent?(parent.layer||'interior'):'interior';
+ }
+ if(i.kind==='tiang'||i.kind==='galang')return 'kerangka';
+ if(i.kind==='bumbung')return 'bumbung';
+ return i.layer||'interior';
+}
 function layers(){
- const el=$('#layers');let h='';
- const row=(t,id,icon,name,extra,wid)=>{
-  const on=sel&&sel.t===t&&sel.id===id;
-  return `<div class="ly${on?' on':''}" data-t="${t}" data-id="${id}"${wid!=null?' data-wid="'+wid+'"':''}>${icon} ${name}${extra?'<span class="mu">'+extra+'</span>':''}</div>`;
+ const el=$('#layers');
+ const G={
+  kerangka:{name:'Kerangka',icon:'🏗️',items:[]},
+  dinding:{name:'Dinding',icon:'🧱',items:[]},
+  bumbung:{name:'Bumbung',icon:'🏠',items:[]},
+  interior:{name:'Interior',icon:'🛋️',items:[]},
  };
  S.walls.forEach(w=>{
-  h+=row('wall',w.id,'🧱','Dinding',fmtLen(wlen(w)));
-  w.ops.forEach(o=>h+=row('op',o.id,o.type==='door'?'🚪':o.type==='win'?'🪟':'🛒',OPS[o.type].n,fmtLen(o.w),w.id));
+  G.dinding.items.push({t:'wall',id:w.id,icon:'🧱',name:'Dinding',extra:fmtLen(wlen(w))});
+  w.ops.forEach(o=>G.dinding.items.push({t:'op',id:o.id,wid:w.id,icon:o.type==='door'?'🚪':o.type==='win'?'🪟':'🛒',name:OPS[o.type].n,extra:fmtLen(o.w)}));
  });
- S.items.filter(i=>i.kind!=='skru').forEach(i=>{
-  h+=row('item',i.id,'▫️',ITEMS[i.kind]?ITEMS[i.kind].n:i.kind,fmtLen(i.w)+'×'+fmtLen(i.d));
+ S.items.forEach(i=>{
+  const layer=getItemLayer(i);
+  const icon=i.kind==='skru'?'🔩':i.kind==='bumbung'?'🏠':i.kind==='tiang'||i.kind==='galang'?'▫️':i.kind==='sign'?'🪧':'▫️';
+  const name=ITEMS[i.kind]?ITEMS[i.kind].n:i.kind;
+  const extra=i.kind==='skru'?'':fmtLen(i.w)+'×'+fmtLen(i.d);
+  G[layer].items.push({t:i.kind==='skru'?'screw':'item',id:i.id,icon,name,extra});
  });
- S.items.filter(i=>i.kind==='skru').forEach(i=>h+=row('screw',i.id,'🔩','Skru',''));
- el.innerHTML=h||'<p class="mu">Belum ada objek. Mula lukis dinding atau letak item.</p>';
+ let h='';
+ for(const gid of ['kerangka','dinding','bumbung','interior']){
+  const g=G[gid];if(!g.items.length)continue;
+  const open=expandedLayers.has(gid);
+  h+=`<div class="lg"><div class="lg-head" data-g="${gid}">${g.icon} ${g.name}<span class="mu">${g.items.length}</span></div><div class="lg-body${open?'':' hidden'}">`;
+  g.items.forEach(it=>{
+   const on=sel&&sel.t===it.t&&sel.id===it.id;
+   h+=`<div class="ly${on?' on':''}" data-t="${it.t}" data-id="${it.id}"${it.wid!=null?' data-wid="'+it.wid+'"':''}>${it.icon} ${it.name}${it.extra?'<span class="mu">'+it.extra+'</span>':''}</div>`;
+  });
+  h+='</div></div>';
+ }
+ el.innerHTML=h||'<p class="mu">Belum ada objek.</p>';
 }
 $('#layers').addEventListener('click',e=>{
- const d=e.target.closest('.ly');if(!d)return;
- const t=d.dataset.t,id=+d.dataset.id;
- if(t==='op')sel={t:'op',wid:+d.dataset.wid,id};
+ const head=e.target.closest('.lg-head');
+ if(head){
+  const g=head.dataset.g;
+  if(expandedLayers.has(g))expandedLayers.delete(g);else expandedLayers.add(g);
+  layers();return;
+ }
+ const ly=e.target.closest('.ly');if(!ly)return;
+ const t=ly.dataset.t,id=+ly.dataset.id;
+ if(t==='op')sel={t:'op',wid:+ly.dataset.wid,id};
  else sel={t,id};
  render();
 });
 
-/* ================= GIZMO 3D ================= */
+/* ================= GIZMO ================= */
 function buildGizmo(){
  const gz=$('#gizmo'),o=getSel();
- if(!o){gz.style.display='none';gz.innerHTML='';return}
+ if(!o||tool!=='sel'){gz.style.display='none';gz.innerHTML='';return}
  let name='',html='';
  if(sel.t==='wall'){
   name='Dinding';
   html='<div class="gr"><button data-g="h+">Tinggi +</button><button data-g="h-">Tinggi −</button><button data-g="del">🗑</button></div>';
  }else if(sel.t==='item'){
   name=ITEMS[o.kind]?ITEMS[o.kind].n:o.kind;
-  html='<div class="gr">'+
-   '<button data-g="rot-45">↺45°</button><button data-g="rot45">↻45°</button>'+
-   '<button data-g="rot-90">↺90°</button><button data-g="rot90">↻90°</button>'+
-   '<button data-g="rot180">180°</button><button data-g="rot360">360°</button></div>'+
+  html='<div class="gr"><button data-g="rot-45">↺45°</button><button data-g="rot45">↻45°</button><button data-g="rot-90">↺90°</button><button data-g="rot90">↻90°</button><button data-g="rot180">180°</button><button data-g="rot360">360°</button></div>'+
    '<div class="gr"><button data-g="x-">←</button><button data-g="z-">↑</button><button data-g="z+">↓</button><button data-g="x+">→</button></div>'+
    '<div class="gr"><button data-g="dup">⧉ Salin</button><button data-g="semat">📌 Semat</button><button data-g="del">🗑</button></div>';
  }else if(sel.t==='op'){
@@ -809,7 +1058,6 @@ $('#gizmo').addEventListener('click',e=>{
  if(a==='h-')o.h=clamp((o.h||2.4)-.1,.3,8);
  render();
 });
-
 function selAnchor(){
  if(!sel)return null;
  if(sel.t==='wall'){const w=S.walls.find(a=>a.id===sel.id);if(!w)return null;
@@ -825,7 +1073,7 @@ function selAnchor(){
 
 /* ================= RINGKASAN ================= */
 function summ(){
- let len=0,area=0,sh=0,d=0,wn=0,sv=0,frLen=0,nPost=0,nBeam=0,nScrew=0;
+ let len=0,area=0,sh=0,d=0,wn=0,sv=0,frLen=0,nPost=0,nBeam=0,nScrew=0,nRoof=0;
  const xs=[],zs=[];
  S.walls.forEach(w=>{
   const L=wlen(w);len+=L;sh+=Math.ceil(L/.8);
@@ -840,6 +1088,7 @@ function summ(){
   cnt[i.kind]=(cnt[i.kind]||0)+1;
   if(i.kind==='tiang'){frLen+=i.h;nPost++}
   if(i.kind==='galang'){frLen+=i.w;nBeam++}
+  if(i.kind==='bumbung')nRoof++;
  });
  const row=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
  $('#sum').innerHTML='<table>'+
@@ -848,38 +1097,50 @@ function summ(){
   row('Panjang dinding',len.toFixed(2)+' m')+
   row('Luas zink dinding',area.toFixed(2)+' m²')+
   row('Kepingan dinding (0.8 m)',sh)+
-  row('Luas bumbung',((W+.6)*(D+.6)).toFixed(2)+' m²')+
-  row('Kepingan bumbung',W?Math.ceil((W+.6)/.8):0)+
+  row('Panel bumbung',nRoof)+
   row('Pintu',d)+row('Tingkap',wn)+row('Tingkap jual',sv)+
   row('Tiang kerangka',nPost)+row('Galang kerangka',nBeam)+
   row('Jumlah panjang kerangka',frLen.toFixed(2)+' m')+
   row('Skru',nScrew)+
-  Object.keys(cnt).filter(k=>ITEMS[k]&&!ITEMS[k].frame).map(k=>row(ITEMS[k].n,cnt[k])).join('')+
+  Object.keys(cnt).filter(k=>ITEMS[k]&&!ITEMS[k].frame&&k!=='bumbung').map(k=>row(ITEMS[k].n,cnt[k])).join('')+
   '</table><p class="mu">Anggaran sahaja. Semak ukuran sebenar sebelum membeli bahan.</p>';
 }
 
+/* ================= RENDER ================= */
 function render(){
  rebuild();props();layers();summ();drawPal();buildGizmo();
  try{localStorage.setItem(STORE,JSON.stringify(S))}catch(_){}
 }
+function drawPal(){$('#pal').innerHTML=PAL.map(c=>`<span class="sw${c===cur?' on':''}" data-c="${c}" style="background:${c}"></span>`).join('')}
+$('#pal').addEventListener('click',e=>{
+ const c=e.target.dataset.c;if(!c)return;
+ cur=c;const o=getSel();
+ if(o&&(sel.t==='wall'||sel.t==='item')){save();o.color=c}
+ render();
+});
 
-/* ================= BAR ALAT ================= */
-const bar=$('#bar');
-function mk(id,txt,fn,cls){const b=document.createElement('button');b.className='b'+(cls?' '+cls:'');b.id=id;b.textContent=txt;b.onclick=fn;bar.appendChild(b);return b}
-Object.keys(TOOLS).forEach(k=>mk('t_'+k,TOOLS[k][0]+' '+TOOLS[k][1],()=>setTool(k)));
-bar.appendChild(Object.assign(document.createElement('span'),{className:'sep'}));
-
-const selProf=document.createElement('select');selProf.id='profSel';
-selProf.innerHTML=Object.keys(PROF).map(k=>`<option value="${k}"${k==='c75'?' selected':''}>${PROF[k].n}</option>`).join('');
-selProf.title='Profil kerangka';bar.appendChild(selProf);
-mk('frame','🔩 Bina rangka',()=>buildFrame());
-
-bar.appendChild(Object.assign(document.createElement('span'),{className:'sep'}));
-mk('undo','↩️ Undur',()=>{if(hist.length){S=JSON.parse(hist.pop());sel=null;render()}});
-mk('v2d','📐 Pelan 2D',()=>{
- plan=!plan;
- $('#v2d').classList.toggle('on',plan);
- $('#v2d').textContent=plan?'🧊 Paparan 3D':'📐 Pelan 2D';
+/* ================= TOOLBAR ================= */
+const toolsEl=$('#tools');
+TOOL_LAYOUT.forEach(k=>{
+ if(k==='sep'){const s=document.createElement('div');s.className='tsep';toolsEl.appendChild(s);return}
+ const t=TOOLS[k];
+ const b=document.createElement('button');
+ b.dataset.tool=k;
+ b.innerHTML=`<span class="ti">${t.icon}</span><span class="tl">${t.name}</span>`;
+ b.onclick=()=>setTool(k);
+ toolsEl.appendChild(b);
+});
+const utilSep=document.createElement('div');utilSep.className='tsep';toolsEl.appendChild(utilSep);
+function mkUtil(id,icon,label,fn){
+ const b=document.createElement('button');
+ b.className='util';b.id=id;
+ b.innerHTML=`<span class="ti">${icon}</span><span class="tl">${label}</span>`;
+ b.onclick=fn;toolsEl.appendChild(b);return b;
+}
+mkUtil('undo','↩️','Undur',()=>{if(hist.length){S=JSON.parse(hist.pop());sel=null;render()}});
+mkUtil('v2d','📐','2D',()=>{
+ plan=!plan;$('#v2d').classList.toggle('on',plan);
+ $('#v2d .tl').textContent=plan?'3D':'2D';
  if(plan){
   saved={th,ph,rad};
   const xs=S.walls.flatMap(w=>[w.x1,w.x2]),zs=S.walls.flatMap(w=>[w.z1,w.z2]);
@@ -889,51 +1150,24 @@ mk('v2d','📐 Pelan 2D',()=>{
  }else if(saved){({th,ph,rad}=saved);tgt.y=.9}
  rebuild();
 });
-mk('roofb','🏠 Bumbung',()=>{roof=!roof;$('#roofb').classList.toggle('on',roof);rebuild()},'on');
-mk('dimb','📏 Ukuran',()=>{dims=!dims;$('#dimb').classList.toggle('on',dims);rebuild()},'on');
-mk('unit','📏 '+US(),()=>{
- unit=unit==='m'?'in':'m';
- localStorage.setItem('kios3d_unit',unit);
- $('#unit').textContent='📏 '+US();
+mkUtil('unit','📏',US(),()=>{
+ unit=unit==='m'?'in':'m';localStorage.setItem('kios3d_unit',unit);
+ $('#unit .tl').textContent=US();
+ if(tool!=='sel'&&BUILD_FIELDS[tool])showBuildForm(tool);
  render();
 });
-mk('clr','🧹 Kosongkan',()=>{if(S.walls.length||S.items.length){save();S={walls:[],items:[],nid:1};sel=null;render()}});
+mkUtil('dimb','📐','Ukuran',()=>{dims=!dims;$('#dimb').classList.toggle('on',dims);rebuild()});
+mkUtil('clr','🧹','Kosong',()=>{if(S.walls.length||S.items.length){save();S={walls:[],items:[],nid:1};sel=null;render()}});
 
 function setTool(k){
- tool=k;stopDraw();mark.visible=false;ghostScrew.visible=false;
- document.querySelectorAll('[id^=t_]').forEach(b=>b.classList.toggle('on',b.id==='t_'+k));
- $('#hint').textContent=TOOLS[k][2];
-}
-
-/* ================= BINA RANGKA AUTOMATIK ================= */
-function buildFrame(){
- if(!S.walls.length){toast('Lukis dinding dahulu');return}
- save();
- const prof=selProf.value,p=PROF[prof];
- let maxH=2;S.walls.forEach(w=>maxH=Math.max(maxH,w.h));
- const pts=new Map();
- S.walls.forEach(w=>{
-  [[w.x1,w.z1],[w.x2,w.z2]].forEach(([x,z])=>{
-   const k=r2(x)+'|'+r2(z);
-   if(!pts.has(k))pts.set(k,{x,z});
-  });
- });
- pts.forEach(q=>{
-  S.items.push({id:S.nid++,kind:'tiang',x:r2(q.x),z:r2(q.z),y:0,rot:0,
-   w:p.w,d:p.d,h:maxH,color:'#9aa3b0',fin:'besi',prof});
- });
- S.walls.forEach(w=>{
-  const L=wlen(w);if(L<.05)return;
-  const ux=(w.x2-w.x1)/L,uz=(w.z2-w.z1)/L;
-  const rot=Math.atan2(-uz,ux);
-  const cx=(w.x1+w.x2)/2,cz=(w.z1+w.z2)/2;
-  S.items.push({id:S.nid++,kind:'galang',x:r2(cx),z:r2(cz),y:r2(w.h-p.w),rot,
-   w:r2(L),d:p.d,h:p.w,color:'#9aa3b0',fin:'besi',prof});
-  S.items.push({id:S.nid++,kind:'galang',x:r2(cx),z:r2(cz),y:.02,rot,
-   w:r2(L),d:p.d,h:p.w,color:'#9aa3b0',fin:'besi',prof});
- });
- render();
- toast('Rangka dibina: '+pts.size+' tiang, '+S.walls.length*2+' galang');
+ tool=k;stopDraw();mark.visible=false;ghostScrew.visible=false;highlightConn(null);
+ document.querySelectorAll('#tools button[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===k));
+ if(k!=='sel'&&BUILD_FIELDS[k])showBuildForm(k);else hideBuildForm();
+ $('#hint').textContent=TOOLS[k].tip;
+ // toggle connection points visibility
+ const show=CONN_TOOLS.includes(k);
+ connectionPoints.forEach(c=>{if(c.mesh)c.mesh.visible=show});
+ if(sel&&k!=='sel'){sel=null;buildGizmo();props()}
 }
 
 /* ================= PAPAN KEKUNCI ================= */
@@ -961,7 +1195,7 @@ new ResizeObserver(fit).observe(view);fit();
 const v3=new THREE.Vector3();
 function updateGizmoPos(){
  const gz=$('#gizmo');
- if(!sel){gz.style.display='none';return}
+ if(!sel||tool!=='sel'){gz.style.display='none';return}
  const a=selAnchor();if(!a){gz.style.display='none';return}
  v3.copy(a).project(cam);
  if(v3.z>1){gz.style.display='none';return}
@@ -986,6 +1220,7 @@ function updateGizmoPos(){
  R.render(scene,cam);
 })();
 
+/* ================= MULA ================= */
 setTool('sel');
 render();
 </script></body></html>
