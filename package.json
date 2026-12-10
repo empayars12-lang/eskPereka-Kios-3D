@@ -1,0 +1,63 @@
+{
+  "name": "pereka-kios-3d",
+  "productName": "Pereka Kios 3D",
+  "version": "1.0.0",
+  "description": "Pereka Kios 3D - reka kios, render bahan sebenar, PNG lutsinar",
+  "main": "main.js",
+  "author": "Pereka Kios 3D",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "my.perekakios3d.app",
+    "productName": "Pereka Kios 3D",
+    "artifactName": "Pereka-Kios-3D-Setup-${version}.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Pereka Kios 3D"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "eskPereka-Kios-3D",
+        "repo": "pereka-kios-3d",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
