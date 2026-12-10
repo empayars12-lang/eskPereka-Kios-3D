@@ -114,6 +114,9 @@ td{padding:3px 0;border-bottom:1px solid var(--bd)}td+td{text-align:right;font-w
 #vbar .wy{display:flex;align-items:center;gap:3px;font:11px system-ui,sans-serif;color:var(--mu)}
 #vbar input{width:54px;font:12px system-ui;padding:3px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx)}
 .kr{display:flex;gap:10px;align-items:baseline;font-size:12px}.kr kbd{background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:1px 6px;font:11px ui-monospace,monospace;min-width:150px}
+#vbar .vsep{width:1px;background:var(--bd);margin:0 2px}
+#vbar select{font:12px system-ui;padding:4px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--tx)}
+#vbar input[type=range]{width:80px;padding:0}
 </style></head>
 <body>
 <div id="app"><div id="main">
@@ -481,6 +484,9 @@ function buildLegs(d,cx,cz){
 let nightLights=[];
 function applyNight(){
  scene.background=new THREE.Color(night?0x0a0c12:0xdfe6ea);
+ if(skyDome)skyDome.material.color.set(night?0x1c2438:0xffffff);
+ if(scene.fog)scene.fog.color.set(night?0x0a0c12:0xe6e1d6);
+ {const want=(proMode&&!night)?proEnv:null;if(scene.environment!==want){scene.environment=want;matsDirty()}}
  scene.traverse(o=>{if(o.isLight&&!o.userData.nl){if(o.userData.i0==null)o.userData.i0=o.intensity;o.intensity=night?o.userData.i0*.16:o.userData.i0}});
  nightLights.forEach(l=>scene.remove(l));nightLights=[];
  if(!night)return;let n=0;
@@ -594,7 +600,7 @@ function rebuild(){
   );
   sph.position.set(c.x,c.y,c.z);
   sph.raycast=()=>{};
-  sph.visible=showConn||c.refs>=2;
+  sph.visible=showDots&&(showConn||c.refs>=2);sph.userData.dot=1;
   world.add(sph);
   c.mesh=sph;
  });
@@ -1279,7 +1285,7 @@ mkUtil('unit','📏',US(),()=>{
  if(tool!=='sel'&&BUILD_FIELDS[tool])showBuildForm(tool);
  render();
 });
-mkUtil('dimb','📐','Ukuran',()=>{dims=!dims;$('#dimb').classList.toggle('on',dims);rebuild()});
+mkUtil('dimb','📐','Ukuran',()=>{toggleDims()});
 mkUtil('clr','🧹','Kosong',()=>{if(S.walls.length||S.items.length){save();S={walls:[],items:[],nid:1};sel=null;render()}});
 
 function setTool(k){
@@ -1289,7 +1295,7 @@ function setTool(k){
  $('#hint').textContent=TOOLS[k].tip;
  // toggle connection points visibility
  const show=CONN_TOOLS.includes(k);
- connectionPoints.forEach(c=>{if(c.mesh)c.mesh.visible=show||c.refs>=2});
+ connectionPoints.forEach(c=>{if(c.mesh)c.mesh.visible=showDots&&(show||c.refs>=2)});
  if(sel&&k!=='sel'){sel=null;msel=[];buildGizmo();props()}buildGizmo3D();
 }
 
@@ -1464,6 +1470,66 @@ function showJobs(msg){
 mkUtil('jobs','💾','Projek',()=>showJobs());
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();saveLocal()}});
 
+/* ================= RENDER PRO, PNG, TITIK & UKURAN ================= */
+let pngScale='2',proMode=false,showDots=true,showGrid=true,proEnv=null,skyDome=null,proExp=1,sunAz=40,hemiL=null;
+const hemiOf=()=>hemiL||(scene.traverse(o=>{if(o.isHemisphereLight)hemiL=o}),hemiL);
+function skyTexture(){const c=document.createElement('canvas');c.width=4;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);
+ g.addColorStop(0,'#4f86c9');g.addColorStop(.4,'#a9cdee');g.addColorStop(.49,'#f3ead7');g.addColorStop(.51,'#d6d2c9');g.addColorStop(1,'#9e9b94');x.fillStyle=g;x.fillRect(0,0,4,512);
+ return new THREE.CanvasTexture(c)}
+function groundTexture(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#d9d5cb';x.fillRect(0,0,256,256);
+ for(let i=0;i<2600;i++){const v=175+Math.random()*70|0;x.fillStyle='rgba('+v+','+(v-4)+','+(v-10)+',.55)';x.fillRect(Math.random()*256,Math.random()*256,2,2)}
+ x.strokeStyle='rgba(0,0,0,.14)';x.lineWidth=2;x.strokeRect(0,0,256,256);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(160,160);t.anisotropy=8;return t}
+function initPro(){
+ if(proEnv)return;
+ const sky=skyTexture(),sc=new THREE.Scene();
+ sc.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({map:sky,side:THREE.BackSide})));
+ const pm=new THREE.PMREMGenerator(R);proEnv=pm.fromScene(sc,.02).texture;pm.dispose();
+ skyDome=new THREE.Mesh(new THREE.SphereGeometry(190,32,16),new THREE.MeshBasicMaterial({map:sky,side:THREE.BackSide,fog:false,depthWrite:false}));
+ skyDome.visible=false;skyDome.renderOrder=-10;scene.add(skyDome);scene.add(dl.target)}
+function matsDirty(){[mc,emc,xmat].forEach(c=>Object.values(c).forEach(m=>m.needsUpdate=true));glass.needsUpdate=true;gnd.material.needsUpdate=true}
+function updateSun(){const a=sunAz*Math.PI/180;dl.position.set(dl.target.position.x+Math.cos(a)*14,15,dl.target.position.z+Math.sin(a)*14)}
+function fitShadow(){const xs=[],zs=[];S.walls.forEach(w=>{xs.push(w.x1,w.x2);zs.push(w.z1,w.z2)});S.items.forEach(i=>{if(i.kind!=='skru'){xs.push(i.x);zs.push(i.z)}});
+ const cx=xs.length?(Math.min(...xs)+Math.max(...xs))/2:0,cz=zs.length?(Math.min(...zs)+Math.max(...zs))/2:0,ext=xs.length?Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs)):4,r=Math.max(4,ext*.9+3);
+ dl.target.position.set(cx,0,cz);Object.assign(dl.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:60});dl.shadow.camera.updateProjectionMatrix();updateSun()}
+function applyView(){grid.visible=showGrid&&!proMode;if(typeof drawVbar==='function')drawVbar()}
+function setPro(on){
+ proMode=on;
+ if(on){initPro();
+  R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=proExp;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  R.setPixelRatio(Math.max(devicePixelRatio,1.5));
+  scene.fog=new THREE.Fog(0xe6e1d6,70,170);skyDome.visible=true;
+  gnd.scale.set(6,6,1);gnd.material.color.set(0xd9d5cb);gnd.material.map=groundTexture();
+  hemiOf().userData.i0=.3;dl.userData.i0=1.9;dl.color.set(0xfff3df);dl.shadow.mapSize.set(4096,4096);dl.shadow.bias=-.0003;dl.shadow.normalBias=.03;
+ }else{
+  R.toneMapping=THREE.NoToneMapping;R.shadowMap.type=THREE.PCFShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));
+  scene.fog=null;if(skyDome)skyDome.visible=false;
+  gnd.scale.set(1,1,1);gnd.material.color.set(0xcfc9bb);gnd.material.map=null;
+  hemiOf().userData.i0=.85;dl.userData.i0=.8;dl.color.set(0xffffff);dl.shadow.mapSize.set(1024,1024);dl.shadow.bias=0;dl.shadow.normalBias=0;
+ }
+ if(dl.shadow.map){dl.shadow.map.dispose();dl.shadow.map=null}
+ fit();fitShadow();matsDirty();rebuild();applyView();
+ toast(on?'Mod Render Pro: bayang lembut, pantulan & tone sinematik':'Mod Render Pro dimatikan')}
+function drawLabs(x,sc,w,h){const v=new THREE.Vector3();x.font='600 '+(11*sc)+'px system-ui,sans-serif';x.textBaseline='middle';x.textAlign='center';
+ labs.forEach(l=>{v.copy(l.v).project(cam);if(v.z>1)return;const px=(v.x+1)/2*w*sc,py=(1-v.y)/2*h*sc,t=l.el.textContent,tw=x.measureText(t).width+10*sc,th=17*sc,op=l.el.classList.contains('op');
+  x.fillStyle=op?'rgba(255,243,230,.95)':'rgba(255,255,255,.94)';x.strokeStyle=op?'#d9622b':'#bbb';x.lineWidth=sc;
+  x.beginPath();x.rect(px-tw/2,py-th/2,tw,th);x.fill();x.stroke();x.fillStyle='#222';x.fillText(t,px,py+sc*.5)})}
+function showImg(url,msg){const dlg=$('#jobDlg');dlg.classList.remove('hidden');
+ dlg.innerHTML='<div class="jd-card"><div class="bf-head"><b>📸 Gambar siap</b><button id="jdX">×</button></div><p class="mu">'+msg+'</p><img src="'+url+'" style="width:100%;border-radius:8px;border:1px solid var(--bd)"></div>';
+ $('#jdX').onclick=()=>dlg.classList.add('hidden')}
+async function savePNG(){
+ const w=view.clientWidth,h=view.clientHeight;let sc=parseFloat(($('#pngSc')||{}).value)||2;sc=Math.max(1,Math.min(sc,8192/Math.max(w,h)));
+ const hid=[gzRoot,mark,prev,ghostScrew].map(o=>[o,o.visible]);hid.forEach(([o])=>o.visible=false);pl.el.style.visibility='hidden';
+ const pr=R.getPixelRatio();R.setPixelRatio(sc);R.setSize(w,h);R.render(scene,cam);
+ const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const x=out.getContext('2d');x.drawImage(cv,0,0);
+ if(dims)drawLabs(x,sc,w,h);
+ R.setPixelRatio(pr);R.setSize(w,h);hid.forEach(([o,v])=>o.visible=v);
+ out.toBlob(async b=>{if(!b){toast('Gagal menghasilkan gambar');return}
+  const fname=(jobName.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'kios')+(proMode?'-render':'')+'.png';
+  try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+   if(dl){await dl.save({filename:fname,data:b});toast('PNG '+out.width+'×'+out.height+' dihantar untuk disimpan');return}}catch(e){if(e&&e.code==='declined')return}
+  const url=URL.createObjectURL(b);showImg(url,'Muat turun tidak tersedia di sini. Tekan lama (telefon) atau klik kanan (komputer) pada gambar, kemudian Simpan gambar. Saiz '+out.width+'×'+out.height+'.')},'image/png')}
+
 /* ================= PAPAN KEKUNCI (gaya Photoshop) & BAR PANDANGAN ================= */
 let spaceDown=false,marq=null;
 const TOOLKEYS={v:'sel',f:'kaki',k:'kerangka',w:'dinding',b:'bumbung',t:'sign',s:'skru',e:'del'};
@@ -1505,6 +1571,11 @@ window.addEventListener('keydown',e=>{
  if((k==='Delete'||k==='Backspace')&&sel){delSel();return}
  if(k==='?'){showKeys();return}
  if(kl==='x'){xr=!xr;rebuild();drawVbar();return}
+ if(kl==='d'){toggleDots();return}
+ if(kl==='m'){toggleDims();return}
+ if(kl==='g'){showGrid=!showGrid;applyView();return}
+ if(kl==='q'){setPro(!proMode);return}
+ if(kl==='p'){savePNG();return}
  if(kl==='n'){night=!night;rebuild();drawVbar();return}
  if(k==='+'||k==='='){rad=clamp(rad*.85,1.5,80);return}
  if(k==='-'){rad=clamp(rad/.85,1.5,80);return}
@@ -1515,13 +1586,33 @@ const VIEWS={'3d':[.6,1.05,'3D'],atas:[0,.001,'Atas'],depan:[0,1.5,'Depan'],kiri
 const VIEWKEYS={'1':'3d','2':'atas','3':'depan','4':'kiri','5':'kanan'};
 let curView='3d';
 function setView(v){fitView();[th,ph]=VIEWS[v];if(v!=='3d'&&v!=='atas')tgt.y=1.2;curView=v;drawVbar()}
-function drawVbar(){$('#vbar').innerHTML=Object.keys(VIEWS).map(k=>`<button data-v="${k}"${curView===k?' class="on"':''}>${VIEWS[k][2]}</button>`).join('')+
- `<button data-v="xr"${xr?' class="on"':''}>🔍 Dinding Lutsinar</button><button data-v="night"${night?' class="on"':''}>🌙 Malam</button>`+
+function drawVbar(){
+ const on=(c)=>c?' class="on"':'';
+ $('#vbar').innerHTML=Object.keys(VIEWS).map(k=>`<button data-v="${k}"${on(curView===k)}>${VIEWS[k][2]}</button>`).join('')+
+ `<button data-v="xr"${on(xr)}>🔍 Dinding Lutsinar</button><button data-v="night"${on(night)}>🌙 Malam</button>`+
+ `<span class="vsep"></span><button data-v="dots"${on(showDots)} title="Tunjuk / sorok titik merah & biru (D)">🔴 Titik</button>`+
+ `<button data-v="dims"${on(dims)} title="Tunjuk / sorok nombor ukuran (M)">📏 Ukuran</button>`+
+ `<button data-v="grid"${on(showGrid)} title="Grid lantai (G)">▦ Grid</button><button data-v="clean" title="Sorok semua bantuan">🧼 Bersih</button>`+
+ `<span class="vsep"></span><button data-v="pro"${on(proMode)} title="Render realistik (Q)">🎬 Render Pro</button>`+
+ `<select id="pngSc" title="Saiz PNG">${[[1,'PNG 1×'],[2,'PNG 2× HD'],[3,'PNG 3× Ultra']].map(([v,t])=>`<option value="${v}"${String(v)===pngScale?' selected':''}>${t}</option>`).join('')}</select><button data-v="png" title="Simpan gambar (P)">📸 Simpan PNG</button>`+
+ (proMode?`<label class="wy">Pendedahan <input type="range" id="proExp" min="0.4" max="2" step="0.05" value="${proExp}"></label><label class="wy">Matahari <input type="range" id="proSun" min="0" max="360" step="5" value="${sunAz}"></label>`:'')+
  `<label class="wy">Aras kerja Y <input id="wyIn" type="number" step="${unit==='in'?1:.05}" value="${r2(toDisp(workY))}"> ${US()}</label>`}
 $('#vbar').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;
  if(v==='xr'){xr=!xr;rebuild();drawVbar();toast(xr?'X-Ray HIDUP':'X-Ray MATI');return}
  if(v==='night'){night=!night;rebuild();drawVbar();toast(night?'Mod malam: lampu menyala':'Mod siang');return}
+ if(v==='dots'){toggleDots();return}
+ if(v==='dims'){toggleDims();return}
+ if(v==='grid'){showGrid=!showGrid;applyView();return}
+ if(v==='clean'){const any=showDots||dims||showGrid;showDots=!any;dims=!any;showGrid=!any;const b=$('#dimb');if(b)b.classList.toggle('on',dims);applyView();rebuild();toast(any?'Paparan bersih (tiada titik, ukuran & grid)':'Bantuan dipaparkan semula');return}
+ if(v==='pro'){setPro(!proMode);return}
+ if(v==='png'){savePNG();return}
  setView(v)});
+function toggleDots(){showDots=!showDots;rebuild();drawVbar()}
+function toggleDims(){dims=!dims;const b=$('#dimb');if(b)b.classList.toggle('on',dims);rebuild();drawVbar()}
+$('#vbar').addEventListener('change',e=>{if(e.target.id==='pngSc')pngScale=e.target.value});
+$('#vbar').addEventListener('input',e=>{
+ if(e.target.id==='proExp'){proExp=parseFloat(e.target.value);R.toneMappingExposure=proExp}
+ if(e.target.id==='proSun'){sunAz=parseFloat(e.target.value);updateSun()}});
 $('#vbar').addEventListener('change',e=>{if(e.target.id==='wyIn'){workY=Math.max(0,fromDisp(parseFloat(e.target.value)||0));drawVbar();toast('Aras kerja Y = '+fmtLen(workY)+'. Objek baharu diletak pada aras ini.')}});
 drawVbar();
 const KEYS=[['V / F / K / W / B / T / S / E','Pilih / Kaki / Kerangka / Dinding / Bumbung / Teks tanda / Skru / Padam'],
@@ -1529,7 +1620,7 @@ const KEYS=[['V / F / K / W / B / T / S / E','Pilih / Kaki / Kerangka / Dinding 
  ['Shift + klik','Tambah / buang pilihan'],['Ctrl + seret','Pilih banyak dengan kotak (marquee)'],['Ctrl+A','Pilih semua'],['Ctrl+G / Ctrl+Shift+G','Kumpul (Group) / Lerai'],
  ['Anak panah','Gerak X/Z (Shift = ×10)'],['PageUp / PageDown','Gerak naik / turun (Y)'],['R / Shift+R','Putar 90°'],['Delete','Padam'],
  ['Space + seret','Gerak paparan (pan)'],['Ctrl+0','Muat semua dalam skrin'],['+ / -','Zum'],['1 2 3 4 5','Pandangan 3D / Atas / Depan / Kiri / Kanan'],
- ['X','Dinding lutsinar'],['N','Mod malam'],['Ctrl+S','Simpan projek'],['Esc','Nyahpilih'],['?','Papan pintasan ini']];
+ ['X','Dinding lutsinar'],['D / M / G','Sorok-tunjuk titik / ukuran / grid'],['Q','Render Pro (realistik)'],['P','Simpan gambar PNG'],['N','Mod malam'],['Ctrl+S','Simpan projek'],['Esc','Nyahpilih'],['?','Papan pintasan ini']];
 function showKeys(){const dlg=$('#jobDlg');dlg.classList.remove('hidden');
  dlg.innerHTML='<div class="jd-card"><div class="bf-head"><b>⌨ Pintasan papan kekunci</b><button id="jdX">×</button></div>'+
  KEYS.map(([a,b])=>'<div class="kr"><kbd>'+a+'</kbd><span>'+b+'</span></div>').join('')+'<p class="mu">Putar condong objek: guna cincin merah / biru pada gizmo, atau medan Condong di panel.</p></div>';
