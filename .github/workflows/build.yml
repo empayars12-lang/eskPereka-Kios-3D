@@ -1,0 +1,30 @@
+# Bina .exe Windows secara automatik di GitHub & terbitkan sebagai kemas kini.
+# Cara guna: naikkan "version" dalam package.json, kemudian push tag, contoh:
+#   git tag v1.0.1 && git push origin v1.0.1
+name: Bina Pereka Kios 3D (.exe)
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Bina & terbit ke GitHub Releases
+        run: npx electron-builder --win nsis --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pereka-Kios-3D-Setup
+          path: dist/*.exe
