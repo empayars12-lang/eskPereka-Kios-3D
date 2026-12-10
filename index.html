@@ -117,6 +117,7 @@ td{padding:3px 0;border-bottom:1px solid var(--bd)}td+td{text-align:right;font-w
 #vbar .vsep{width:1px;background:var(--bd);margin:0 2px}
 #vbar select{font:12px system-ui;padding:4px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--tx)}
 #vbar input[type=range]{width:80px;padding:0}
+.ly{display:flex;align-items:center;gap:4px}.ly .ln{flex:1;min-width:0}.ly .ico{cursor:pointer;font-size:12px;opacity:.85}.ly.hd{opacity:.5}.ly.hd .ln{text-decoration:line-through}
 </style></head>
 <body>
 <div id="app"><div id="main">
@@ -131,6 +132,9 @@ td{padding:3px 0;border-bottom:1px solid var(--bd)}td+td{text-align:right;font-w
 </div></div>
 <div id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/OBJExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
 <script>
 const $=s=>document.querySelector(s),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000,DEG=Math.PI/180;
 
@@ -237,6 +241,7 @@ const CONN_TOOLS=['dinding','kerangka','tiang','galang'];
 const STORE='kios3d_v6';
 let S={walls:[],items:[],nid:1};
 let hist=[],sel=null,tool='sel',start=null;
+var proOn=false;
 let msel=[],lockedL=new Set(),snapOn=true,xr=false,workY=0,night=false;
 let dims=true,plan=false,cur=PAL[0],saved=null;
 let unit=localStorage.getItem('kios3d_unit5')||'in';if(unit!=='in')unit='m';
@@ -266,8 +271,8 @@ const toDisp=v=>unit==='in'?v*IN:v,fromDisp=v=>unit==='in'?v/IN:v;
 const fmtLen=v=>unit==='in'?(v*IN).toFixed(1)+' in':v.toFixed(2)+' m';
 
 /* ================= THREE ================= */
-const view=$('#view'),R=new THREE.WebGLRenderer({antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;view.appendChild(R.domElement);
+const view=$('#view'),R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.setClearColor(0x000000,0);view.appendChild(R.domElement);
 const cv=R.domElement,scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe6ea);
 const cam=new THREE.PerspectiveCamera(40,1,.1,300);
 scene.add(new THREE.HemisphereLight(0xffffff,0x998877,.85));
@@ -291,7 +296,7 @@ const mc={};
 function M(c,h,k,fin){
  const key=c+'|'+(h?1:0)+'|'+(k?1:0)+'|'+(fin||'');
  return mc[key]||(mc[key]=new THREE.MeshStandardMaterial({
-  color:c,map:k?ztex:null,
+  color:c,map:k?ztex:(fin==='kayu'?woodTex():null),bumpMap:(k&&proOn)?ztex:null,bumpScale:1.2,
   metalness:fin==='besi'?.75:fin==='zink'?.55:fin==='acp'?.3:fin==='akrilik'?.1:.03,
   roughness:fin==='besi'?.35:fin==='zink'?.45:fin==='akrilik'?.12:fin==='kayu'?.85:fin==='kaca'?.1:.6,
   emissive:h?0x663311:0,
@@ -416,8 +421,8 @@ function computeConnections(){
  const pts=[],tol=.04;
  const addPt=(x,y,z,mid)=>{for(const p of pts){if(Math.abs(p.x-x)<tol&&Math.abs(p.y-y)<tol&&Math.abs(p.z-z)<tol){p.refs++;if(!mid)p.mid=false;return p}}
   const p={x,y,z,refs:1,mid:!!mid};pts.push(p);return p};
- S.walls.forEach(w=>{if(hiddenL.has('dinding'))return;connPts(w,'wall').forEach(p=>addPt(p[0],p[1],p[2],p[3]))});
- S.items.forEach(i=>{if(i.kind==='skru'||hiddenL.has(getItemLayer(i)))return;connPts(i,'item').forEach(p=>addPt(p[0],p[1],p[2],p[3]))});
+ S.walls.forEach(w=>{if(hiddenL.has('dinding')||w.hid)return;connPts(w,'wall').forEach(p=>addPt(p[0],p[1],p[2],p[3]))});
+ S.items.forEach(i=>{if(i.kind==='skru'||hiddenL.has(getItemLayer(i))||i.hid)return;connPts(i,'item').forEach(p=>addPt(p[0],p[1],p[2],p[3]))});
  return pts}
 function snapToConn(x,z,y){if(y===undefined)y=workY;let best=null,bd=.2*.2;
  for(const p of connectionPoints){const d=(p.x-x)**2+(p.z-z)**2+(p.y-y)**2;if(d<bd){bd=d;best=p}}return best}
@@ -483,9 +488,7 @@ function buildLegs(d,cx,cz){
  return items}
 let nightLights=[];
 function applyNight(){
- scene.background=new THREE.Color(night?0x0a0c12:0xdfe6ea);
- if(skyDome)skyDome.material.color.set(night?0x1c2438:0xffffff);
- if(scene.fog)scene.fog.color.set(night?0x0a0c12:0xe6e1d6);
+ applyBackdrop();
  {const want=(proMode&&!night)?proEnv:null;if(scene.environment!==want){scene.environment=want;matsDirty()}}
  scene.traverse(o=>{if(o.isLight&&!o.userData.nl){if(o.userData.i0==null)o.userData.i0=o.intensity;o.intensity=night?o.userData.i0*.16:o.userData.i0}});
  nightLights.forEach(l=>scene.remove(l));nightLights=[];
@@ -506,7 +509,7 @@ function rebuild(){
 
  /* dinding */
  S.walls.forEach(w=>{
-  const L=wlen(w);if(L<.001||hiddenL.has('dinding'))return;
+  const L=wlen(w);if(L<.001||hiddenL.has('dinding')||w.hid)return;
   const ux=(w.x2-w.x1)/L,uz=(w.z2-w.z1)/L,g=new THREE.Group(),T=w.t||.05;
   g.position.set((w.x1+w.x2)/2,w.y||0,(w.z1+w.z2)/2);
   g.rotation.order='YXZ';g.rotation.set(w.rx||0,-Math.atan2(w.z2-w.z1,w.x2-w.x1),w.rz||0);
@@ -519,7 +522,7 @@ function rebuild(){
   [...w.ops].sort((p,q)=>p.t-q.t).forEach(o=>{
    const a=o.t-o.w/2,b=o.t+o.w/2,x=o.t-L/2,ref={t:'op',wid:w.id,id:o.id},oh=hi('op',o.id);
    piece(c,a,0,w.h);piece(a,b,0,o.y);piece(a,b,o.y+o.h,w.h);c=b;
-   if(o.type==='door'){
+   if(o.hid){}else if(o.type==='door'){
     put(g,bx(o.w-.06,o.h-.03,.045,M('#8a5a33',oh,0,'kayu')),x,o.h/2,0,ref);
     put(g,bx(.03,.03,.1,M('#444',0,0,'besi')),x+o.w/2-.12,1,0,ref);
    }else if(o.type==='win'){
@@ -541,7 +544,7 @@ function rebuild(){
 
  /* item */
  S.items.forEach(i=>{
-  if(i.kind==='skru'||hiddenL.has(getItemLayer(i)))return;
+  if(i.kind==='skru'||hiddenL.has(getItemLayer(i))||i.hid)return;
   const h=hi('item',i.id),mat=M(i.color,h,false,i.fin);
   const g=new THREE.Group();
   g.position.set(i.x,i.y||0,i.z);g.rotation.order='YXZ';g.rotation.set(i.rx||0,i.rot||0,i.rz||0);
@@ -571,7 +574,7 @@ function rebuild(){
 
  /* skru */
  S.items.forEach(i=>{
-  if(i.kind!=='skru'||!i.parent)return;
+  if(i.kind!=='skru'||!i.parent||i.hid)return;
   const pg=gm[i.parent.t+':'+i.parent.id];if(!pg)return;
   const g=screwGroupMesh(i.size||1);
   if(i.lp)g.position.fromArray(i.lp);
@@ -619,7 +622,7 @@ function groundPt(e){ray(e);const p=new THREE.Vector3();return rc.ray.intersectP
 function pick(e){ray(e);const c=[];
  for(const x of rc.intersectObjects(world.children,true)){
   let o=x.object;while(o&&!o.userData.ref)o=o.parent;if(!o)continue;
-  const r=o.userData.ref;if(lockedL.has(refLayer(r)))continue;
+  const r=o.userData.ref;if(isLocked(r))continue;
   c.push({ref:r,pt:x.point,n:x.face?x.face.normal.clone().transformDirection(x.object.matrixWorld):null,obj:x.object})}
  if(xr&&!OPS[tool]&&tool!=='skru'){const f=c.find(k=>k.ref.t!=='wall'&&k.ref.t!=='op'&&!(k.ref.t==='item'&&itemKind(k.ref)==='bumbung'));if(f)return f}
  return c[0]||null}
@@ -709,7 +712,7 @@ function connNear(e,force){const r=cv.getBoundingClientRect();let best=null,bd=1
 function workPt(e,py){
  if(CONN_TOOLS.includes(tool)){const c=connNear(e);if(c)return{x:c.x,y:c.y,z:c.z,conn:c,kind:'conn'}}
  ray(e);
- for(const x of rc.intersectObjects(world.children,true)){let o=x.object;while(o&&!o.userData.ref)o=o.parent;if(!o)continue;if(lockedL.has(refLayer(o.userData.ref)))continue;
+ for(const x of rc.intersectObjects(world.children,true)){let o=x.object;while(o&&!o.userData.ref)o=o.parent;if(!o)continue;if(isLocked(o.userData.ref))continue;
   return{x:r2(sn(x.point.x)),y:r3(x.point.y),z:r2(sn(x.point.z)),kind:'surf'}}
  const y=py!==undefined?py:workY,p=planePt(e,y);if(!p)return null;
  return{x:r2(sn(p.x)),y:y,z:r2(sn(p.z)),kind:'plane'}}
@@ -978,7 +981,7 @@ function itemKind(r){const i=S.items.find(a=>a.id===r.id);return i&&i.kind}
 function syncSel(){if(!sel)msel=[];else if(!msel.some(r=>same(r,sel)))msel=[{t:sel.t,id:sel.id,wid:sel.wid}]}
 function selectRef(ref,add){
  if(!ref){if(!add){sel=null;msel=[]}return}
- if(lockedL.has(refLayer(ref))){toast('Lapisan dikunci 🔒');return}
+ if(isLocked(ref)){toast('Objek / lapisan dikunci 🔒');return}
  if(ref.t==='wall'||ref.t==='item'){
   let grp=[{t:ref.t,id:ref.id}];const o=objOf(ref);
   if(o&&o.grp)grp=[...S.walls.filter(w=>w.grp===o.grp).map(w=>({t:'wall',id:w.id})),...S.items.filter(i=>i.grp===o.grp&&i.kind!=='skru').map(i=>({t:'item',id:i.id}))];
@@ -1043,8 +1046,8 @@ function ptsOf(o,t){return connPts(o,t).map(p=>[p[0],p[1],p[2]])}
 function autoSnapRef(r){
  if(!snapOn||(r.t!=='item'&&r.t!=='wall'))return;const o=objOf(r);if(!o)return;
  const ex=[r];if(o.grp){S.walls.filter(w=>w.grp===o.grp).forEach(w=>ex.push({t:'wall',id:w.id}));S.items.filter(i=>i.grp===o.grp).forEach(i=>ex.push({t:'item',id:i.id}))}
- const oth=[];S.walls.forEach(w=>{if(!ex.some(x=>same(x,{t:'wall',id:w.id}))&&!hiddenL.has('dinding'))ptsOf(w,'wall').forEach(p=>oth.push(p))});
- S.items.forEach(i=>{if(i.kind==='skru'||ex.some(x=>same(x,{t:'item',id:i.id})))return;ptsOf(i,'item').forEach(p=>oth.push(p))});
+ const oth=[];S.walls.forEach(w=>{if(!ex.some(x=>same(x,{t:'wall',id:w.id}))&&!hiddenL.has('dinding')&&!w.hid)ptsOf(w,'wall').forEach(p=>oth.push(p))});
+ S.items.forEach(i=>{if(i.kind==='skru'||i.hid||ex.some(x=>same(x,{t:'item',id:i.id})))return;ptsOf(i,'item').forEach(p=>oth.push(p))});
  const tol=unit==='in'?.16:.15;let best=null,bd=tol*tol;
  ptsOf(o,r.t).forEach(a=>oth.forEach(b=>{const d=(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;if(d<bd){bd=d;best=[b[0]-a[0],b[1]-a[1],b[2]-a[2]]}}));
  if(best){if(r.t==='wall'){o.x1=r3(o.x1+best[0]);o.x2=r3(o.x2+best[0]);o.z1=r3(o.z1+best[2]);o.z2=r3(o.z2+best[2])}
@@ -1169,8 +1172,8 @@ function layers(){
   h+=`<div class="lg"><div class="lg-head" data-g="${gid}">${g.icon} ${g.name}<span class="mu">${g.items.length}</span>`+
    `<span data-lsel="${gid}" title="Pilih semua dalam lapisan" style="cursor:pointer">◎</span><span data-ldup="${gid}" title="Salin lapisan" style="cursor:pointer">⧉</span><span data-eye="${gid}" title="Sorok / tunjuk" style="cursor:pointer">${hiddenL.has(gid)?'🚫':'👁'}</span>`+
    `<span data-lock="${gid}" title="Kunci / buka kunci" style="cursor:pointer">${lk?'🔒':'🔓'}</span></div><div class="lg-body${open?'':' hidden'}">`;
-  g.items.forEach(it=>{const on=isSel({t:it.t,id:it.id});
-   h+=`<div class="ly${on?' on':''}${lk?' lk':''}" data-t="${it.t}" data-id="${it.id}"${it.wid!=null?' data-wid="'+it.wid+'"':''}>${it.icon} ${it.name}${lk?' 🔒':''}${it.extra?'<span class="mu">'+it.extra+'</span>':''}</div>`});
+  g.items.forEach(it=>{const on=isSel({t:it.t,id:it.id}),ob=objOf({t:it.t,id:it.id,wid:it.wid}),hd=ob&&ob.hid,lc=lk||(ob&&ob.lock);
+   h+=`<div class="ly${on?' on':''}${lc?' lk':''}${hd?' hd':''}" data-t="${it.t}" data-id="${it.id}"${it.wid!=null?' data-wid="'+it.wid+'"':''}><span class="ln">${it.icon} ${it.name}${it.extra?'<span class="mu">'+it.extra+'</span>':''}</span><span class="ico" data-oeye="1" title="Sorok / tunjuk objek ini">${hd?'🚫':'👁'}</span><span class="ico" data-olock="1" title="Kunci objek ini">${ob&&ob.lock?'🔒':'🔓'}</span></div>`});
   h+='</div></div>'}
  el.innerHTML=h||'<p class="mu">Belum ada objek. Mulakan dengan alat Kerangka.</p>'}
 $('#layers').addEventListener('click',e=>{
@@ -1181,6 +1184,10 @@ $('#layers').addEventListener('click',e=>{
  if(lk){const g=lk.dataset.lock;lockedL.has(g)?lockedL.delete(g):lockedL.add(g);msel=msel.filter(r=>!lockedL.has(refLayer(r)));if(sel&&lockedL.has(refLayer(sel)))sel=msel[msel.length-1]||null;render();return}
  const head=e.target.closest('.lg-head');
  if(head){const g=head.dataset.g;expandedLayers.has(g)?expandedLayers.delete(g):expandedLayers.add(g);layers();return}
+ const oe=e.target.closest('[data-oeye],[data-olock]');
+ if(oe){const row=oe.closest('.ly'),t=row.dataset.t,id=+row.dataset.id,ref=t==='op'?{t,wid:+row.dataset.wid,id}:{t,id},ob=objOf(ref);
+  if(ob){save();if(oe.dataset.oeye)ob.hid=!ob.hid;else ob.lock=!ob.lock;
+   if(ob.hid||ob.lock){msel=msel.filter(r=>!same(r,ref));if(same(sel,ref))sel=msel[msel.length-1]||null}render()}return}
  const ly=e.target.closest('.ly');if(!ly)return;
  const t=ly.dataset.t,id=+ly.dataset.id,ref=t==='op'?{t:'op',wid:+ly.dataset.wid,id}:{t,id};
  selectRef(ref,e.shiftKey);render()});
@@ -1440,11 +1447,7 @@ function loadPack(txt){
   if(o.name)jobName=o.name;sel=null;msel=[];fitView();render();return true}catch(_){toast('Fail projek tidak sah');return false}}
 function saveLocal(){const j=getJobs();j[jobName]={t:Date.now(),pack:pack()};
  try{localStorage.setItem(JK,JSON.stringify(j));localStorage.setItem('kios3d_jobname',jobName);toast('Disimpan: '+jobName);return true}catch(_){toast('Storan pelayar penuh. Guna Muat turun fail.');return false}}
-async function saveFile(){
- const fname=(jobName.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'kios')+'.json';
- try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;
-  if(dl){await dl.save({filename:fname,data:pack()});toast('Fail projek dihantar untuk disimpan');return}}catch(e){if(e&&e.code==='declined')return}
- try{await navigator.clipboard.writeText(pack());toast('Muat turun tidak tersedia. Kod JSON disalin ke papan klip.')}catch(_){showJobs('Salin kod di bawah dan simpan dalam fail .json');$('#jobTxt').value=pack();$('#jobTxt').select()}}
+function saveFile(){const fname=(jobName.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'kios')+'.json';saveBlob(fname,new Blob([pack()],{type:'application/json'}),m=>showJobs(m+' Guna Salin JSON sebagai gantian.'))}
 function showJobs(msg){
  const dlg=$('#jobDlg'),j=getJobs(),names=Object.keys(j).sort((a,b)=>j[b].t-j[a].t);
  dlg.classList.remove('hidden');
@@ -1470,9 +1473,17 @@ function showJobs(msg){
 mkUtil('jobs','💾','Projek',()=>showJobs());
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();saveLocal()}});
 
-/* ================= RENDER PRO, PNG, TITIK & UKURAN ================= */
-let pngScale='2',proMode=false,showDots=true,showGrid=true,proEnv=null,skyDome=null,proExp=1,sunAz=40,hemiL=null;
+/* ================= RENDER PRO, PNG, EKSPORT 3D, MUAT TURUN ================= */
+let pngScale='2',pngBg='putih',pngDim=false,proBg='langit',proMode=false,showDots=true,showGrid=true,proEnv=null,skyDome=null,fillL=null,proExp=1,sunAz=40,hemiL=null;
+const gndMat=gnd.material,shadowMat=new THREE.ShadowMaterial({opacity:.32});
 const hemiOf=()=>hemiL||(scene.traverse(o=>{if(o.isHemisphereLight)hemiL=o}),hemiL);
+function isLocked(r){const o=objOf(r);return lockedL.has(refLayer(r))||!!(o&&o.lock)}
+let woodT=null;
+function woodTex(){if(woodT)return woodT;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ for(let i=0;i<8;i++){const v=205+Math.random()*45|0;x.fillStyle='rgb('+v+','+(v-6)+','+(v-16)+')';x.fillRect(0,i*32,256,32);
+  for(let k=0;k<26;k++){x.strokeStyle='rgba(60,35,10,'+(.06+Math.random()*.12)+')';x.lineWidth=1;const y=i*32+Math.random()*32;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(80,y+(Math.random()*4-2),170,y+(Math.random()*4-2),256,y);x.stroke()}
+  x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,i*32,256,1.5)}
+ woodT=new THREE.CanvasTexture(c);woodT.wrapS=woodT.wrapT=THREE.RepeatWrapping;woodT.anisotropy=4;return woodT}
 function skyTexture(){const c=document.createElement('canvas');c.width=4;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);
  g.addColorStop(0,'#4f86c9');g.addColorStop(.4,'#a9cdee');g.addColorStop(.49,'#f3ead7');g.addColorStop(.51,'#d6d2c9');g.addColorStop(1,'#9e9b94');x.fillStyle=g;x.fillRect(0,0,4,512);
  return new THREE.CanvasTexture(c)}
@@ -1486,49 +1497,104 @@ function initPro(){
  sc.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({map:sky,side:THREE.BackSide})));
  const pm=new THREE.PMREMGenerator(R);proEnv=pm.fromScene(sc,.02).texture;pm.dispose();
  skyDome=new THREE.Mesh(new THREE.SphereGeometry(190,32,16),new THREE.MeshBasicMaterial({map:sky,side:THREE.BackSide,fog:false,depthWrite:false}));
- skyDome.visible=false;skyDome.renderOrder=-10;scene.add(skyDome);scene.add(dl.target)}
-function matsDirty(){[mc,emc,xmat].forEach(c=>Object.values(c).forEach(m=>m.needsUpdate=true));glass.needsUpdate=true;gnd.material.needsUpdate=true}
+ skyDome.visible=false;skyDome.renderOrder=-10;scene.add(skyDome);scene.add(dl.target);
+ fillL=new THREE.DirectionalLight(0xbfd4ff,.35);fillL.position.set(-9,6,-7);fillL.visible=false;scene.add(fillL)}
+function matsDirty(){[mc,emc,xmat].forEach(c=>Object.values(c).forEach(m=>m.needsUpdate=true));glass.needsUpdate=true;gndMat.needsUpdate=true;shadowMat.needsUpdate=true}
+function applyBackdrop(){
+ const putih=proMode&&proBg==='putih',sky=proMode&&proBg==='langit',hadFog=!!scene.fog;
+ scene.background=new THREE.Color(night?0x0a0c12:(putih?0xffffff:0xdfe6ea));
+ if(skyDome){skyDome.visible=sky;skyDome.material.color.set(night?0x1c2438:0xffffff)}
+ scene.fog=sky?new THREE.Fog(night?0x0a0c12:0xe6e1d6,70,170):null;
+ gnd.material=putih&&!night?shadowMat:gndMat;
+ if(hadFog!==!!scene.fog)matsDirty()}
 function updateSun(){const a=sunAz*Math.PI/180;dl.position.set(dl.target.position.x+Math.cos(a)*14,15,dl.target.position.z+Math.sin(a)*14)}
 function fitShadow(){const xs=[],zs=[];S.walls.forEach(w=>{xs.push(w.x1,w.x2);zs.push(w.z1,w.z2)});S.items.forEach(i=>{if(i.kind!=='skru'){xs.push(i.x);zs.push(i.z)}});
  const cx=xs.length?(Math.min(...xs)+Math.max(...xs))/2:0,cz=zs.length?(Math.min(...zs)+Math.max(...zs))/2:0,ext=xs.length?Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs)):4,r=Math.max(4,ext*.9+3);
  dl.target.position.set(cx,0,cz);Object.assign(dl.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:60});dl.shadow.camera.updateProjectionMatrix();updateSun()}
-function applyView(){grid.visible=showGrid&&!proMode;if(typeof drawVbar==='function')drawVbar()}
+function applyView(){grid.visible=showGrid&&!proMode;drawVbar()}
 function setPro(on){
- proMode=on;
- if(on){initPro();
-  R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=proExp;R.shadowMap.type=THREE.PCFSoftShadowMap;
-  R.setPixelRatio(Math.max(devicePixelRatio,1.5));
-  scene.fog=new THREE.Fog(0xe6e1d6,70,170);skyDome.visible=true;
-  gnd.scale.set(6,6,1);gnd.material.color.set(0xd9d5cb);gnd.material.map=groundTexture();
-  hemiOf().userData.i0=.3;dl.userData.i0=1.9;dl.color.set(0xfff3df);dl.shadow.mapSize.set(4096,4096);dl.shadow.bias=-.0003;dl.shadow.normalBias=.03;
+ proMode=on;proOn=on;initPro();
+ if(on){
+  R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=proExp;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setPixelRatio(Math.max(devicePixelRatio,1.5));
+  gnd.scale.set(6,6,1);gndMat.color.set(0xd9d5cb);gndMat.map=groundTexture();
+  hemiOf().userData.i0=.3;dl.userData.i0=1.9;dl.color.set(0xfff3df);dl.shadow.mapSize.set(4096,4096);dl.shadow.bias=-.0003;dl.shadow.normalBias=.03;fillL.visible=true;
  }else{
   R.toneMapping=THREE.NoToneMapping;R.shadowMap.type=THREE.PCFShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));
-  scene.fog=null;if(skyDome)skyDome.visible=false;
-  gnd.scale.set(1,1,1);gnd.material.color.set(0xcfc9bb);gnd.material.map=null;
-  hemiOf().userData.i0=.85;dl.userData.i0=.8;dl.color.set(0xffffff);dl.shadow.mapSize.set(1024,1024);dl.shadow.bias=0;dl.shadow.normalBias=0;
+  gnd.scale.set(1,1,1);gndMat.color.set(0xcfc9bb);gndMat.map=null;
+  hemiOf().userData.i0=.85;dl.userData.i0=.8;dl.color.set(0xffffff);dl.shadow.mapSize.set(1024,1024);dl.shadow.bias=0;dl.shadow.normalBias=0;if(fillL)fillL.visible=false;
  }
+ Object.values(mc).forEach(m=>{if(m.map===ztex){m.bumpMap=on?ztex:null;m.bumpScale=1.2}});
  if(dl.shadow.map){dl.shadow.map.dispose();dl.shadow.map=null}
  fit();fitShadow();matsDirty();rebuild();applyView();
- toast(on?'Mod Render Pro: bayang lembut, pantulan & tone sinematik':'Mod Render Pro dimatikan')}
+ toast(on?'Mod Render Pro: pantulan, bayang lembut & tone sinematik':'Mod Render Pro dimatikan')}
 function drawLabs(x,sc,w,h){const v=new THREE.Vector3();x.font='600 '+(11*sc)+'px system-ui,sans-serif';x.textBaseline='middle';x.textAlign='center';
  labs.forEach(l=>{v.copy(l.v).project(cam);if(v.z>1)return;const px=(v.x+1)/2*w*sc,py=(1-v.y)/2*h*sc,t=l.el.textContent,tw=x.measureText(t).width+10*sc,th=17*sc,op=l.el.classList.contains('op');
   x.fillStyle=op?'rgba(255,243,230,.95)':'rgba(255,255,255,.94)';x.strokeStyle=op?'#d9622b':'#bbb';x.lineWidth=sc;
   x.beginPath();x.rect(px-tw/2,py-th/2,tw,th);x.fill();x.stroke();x.fillStyle='#222';x.fillText(t,px,py+sc*.5)})}
+/* ---- muat turun ---- */
+let dlNS=null;
+try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{dlNS=d}).catch(()=>{})}catch(_){}
+const ERRMSG={rejected_extension:'Jenis fail tidak dibenarkan.',too_large:'Fail terlalu besar. Cuba saiz PNG yang lebih kecil.',rate_limited:'Terlalu banyak permintaan. Tunggu sebentar kemudian cuba lagi.',
+ host_unavailable:'Aplikasi ini tidak boleh simpan fail. Buka dalam pelayar komputer.',unavailable:'Muat turun tidak tersedia dalam paparan ini.',not_granted:'Kebenaran muat turun belum diberi.'};
+function showErr(msg,extra){const dlg=$('#jobDlg');dlg.classList.remove('hidden');
+ dlg.innerHTML='<div class="jd-card"><div class="bf-head"><b>⚠ Muat turun tidak berjaya</b><button id="jdX">×</button></div><p class="mu">'+esc(msg)+'</p>'+(extra||'')+'</div>';$('#jdX').onclick=()=>dlg.classList.add('hidden')}
+function saveBlob(fname,data,onFail){
+ const fail=m=>{if(onFail)onFail(m);else showErr(m)};
+ if(!dlNS){fail('Muat turun automatik tidak tersedia dalam paparan ini (cuba buka halaman ini terus di pelayar komputer, bukan dalam pratonton).');return}
+ dlNS.save({filename:fname,data}).then(()=>toast('Disimpan: '+fname)).catch(err=>{
+  if(err&&err.code==='declined')return;
+  fail((ERRMSG[err&&err.code]||'Ralat muat turun')+(err&&err.code?' ['+err.code+']':''))})}
 function showImg(url,msg){const dlg=$('#jobDlg');dlg.classList.remove('hidden');
- dlg.innerHTML='<div class="jd-card"><div class="bf-head"><b>📸 Gambar siap</b><button id="jdX">×</button></div><p class="mu">'+msg+'</p><img src="'+url+'" style="width:100%;border-radius:8px;border:1px solid var(--bd)"></div>';
+ dlg.innerHTML='<div class="jd-card"><div class="bf-head"><b>📸 Gambar siap</b><button id="jdX">×</button></div><p class="mu">'+esc(msg)+'</p><img src="'+url+'" style="width:100%;border-radius:8px;border:1px solid var(--bd);background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px"></div>';
  $('#jdX').onclick=()=>dlg.classList.add('hidden')}
-async function savePNG(){
- const w=view.clientWidth,h=view.clientHeight;let sc=parseFloat(($('#pngSc')||{}).value)||2;sc=Math.max(1,Math.min(sc,8192/Math.max(w,h)));
- const hid=[gzRoot,mark,prev,ghostScrew].map(o=>[o,o.visible]);hid.forEach(([o])=>o.visible=false);pl.el.style.visibility='hidden';
- const pr=R.getPixelRatio();R.setPixelRatio(sc);R.setSize(w,h);R.render(scene,cam);
+function canvasBlob(cnv){const u=cnv.toDataURL('image/png'),bin=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:'image/png'})}
+/* ---- PNG: hanya artwork ---- */
+function savePNG(){
+ const w=view.clientWidth,h=view.clientHeight;let sc=parseFloat(pngScale)||2;sc=Math.max(1,Math.min(sc,8192/Math.max(w,h)));
+ const st={vis:[gzRoot,mark,prev,ghostScrew,grid].map(o=>[o,o.visible]),bg:scene.background,fog:scene.fog,sky:skyDome?skyDome.visible:false,gm:gnd.material,plv:pl.el.style.visibility,pr:R.getPixelRatio()};
+ st.vis.forEach(([o])=>o.visible=false);pl.el.style.visibility='hidden';
+ const dots=[];world.traverse(o=>{if(o.userData.dot&&o.visible){dots.push(o);o.visible=false}});
+ if(pngBg!=='view'){scene.background=pngBg==='putih'?new THREE.Color(0xffffff):null;scene.fog=null;if(skyDome)skyDome.visible=false;gnd.material=shadowMat}
+ R.setPixelRatio(sc);R.setSize(w,h);R.render(scene,cam);
  const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;const x=out.getContext('2d');x.drawImage(cv,0,0);
- if(dims)drawLabs(x,sc,w,h);
- R.setPixelRatio(pr);R.setSize(w,h);hid.forEach(([o,v])=>o.visible=v);
- out.toBlob(async b=>{if(!b){toast('Gagal menghasilkan gambar');return}
-  const fname=(jobName.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'kios')+(proMode?'-render':'')+'.png';
-  try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;
-   if(dl){await dl.save({filename:fname,data:b});toast('PNG '+out.width+'×'+out.height+' dihantar untuk disimpan');return}}catch(e){if(e&&e.code==='declined')return}
-  const url=URL.createObjectURL(b);showImg(url,'Muat turun tidak tersedia di sini. Tekan lama (telefon) atau klik kanan (komputer) pada gambar, kemudian Simpan gambar. Saiz '+out.width+'×'+out.height+'.')},'image/png')}
+ if(pngDim&&labs.length)drawLabs(x,sc,w,h);
+ st.vis.forEach(([o,v])=>o.visible=v);dots.forEach(o=>o.visible=true);scene.background=st.bg;scene.fog=st.fog;if(skyDome)skyDome.visible=st.sky;gnd.material=st.gm;pl.el.style.visibility=st.plv;
+ R.setPixelRatio(st.pr);R.setSize(w,h);
+ const blob=canvasBlob(out),fname=(jobName.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'kios')+(proMode?'-render':'')+'.png';
+ saveBlob(fname,blob,m=>showImg(URL.createObjectURL(blob),m+' Tekan lama (telefon) atau klik kanan (komputer) pada gambar, kemudian Simpan gambar. '+out.width+'×'+out.height+'.'));
+ toast('PNG '+out.width+'×'+out.height+' disediakan')}
+/* ---- eksport 3D (zip: GLB + OBJ + STL) ---- */
+let crcT=null;
+function crc32(u){if(!crcT){crcT=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crcT[n]=c>>>0}}let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){
+ const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ files.forEach(f=>{const nm=enc.encode(f.name),crc=crc32(f.data),lh=new DataView(new ArrayBuffer(30));
+  lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint16(10,0,true);lh.setUint16(12,0x21,true);
+  lh.setUint32(14,crc,true);lh.setUint32(18,f.data.length,true);lh.setUint32(22,f.data.length,true);lh.setUint16(26,nm.length,true);lh.setUint16(28,0,true);
+  parts.push(new Uint8Array(lh.buffer),nm,f.data);
+  const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,0,true);ch.setUint16(14,0x21,true);
+  ch.setUint32(16,crc,true);ch.setUint32(20,f.data.length,true);ch.setUint32(24,f.data.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+  cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+f.data.length});
+ const cs=cen.reduce((a,b)=>a+b.length,0),ed=new DataView(new ArrayBuffer(22));
+ ed.setUint32(0,0x06054b50,true);ed.setUint16(8,files.length,true);ed.setUint16(10,files.length,true);ed.setUint32(12,cs,true);ed.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(ed.buffer)],{type:'application/zip'})}
+async function export3D(){
+ if(!THREE.GLTFExporter){showErr('Pengeksport 3D tidak dapat dimuatkan (perlukan sambungan internet). Cuba muat semula halaman.');return}
+ if(!S.walls.length&&!S.items.length){toast('Tiada objek untuk dieksport');return}
+ toast('Menyediakan fail 3D…');
+ const wasX=xr;if(xr){xr=false;rebuild()}
+ const root=new THREE.Group();world.children.forEach(c=>{if(!c.userData.dot)root.add(c.clone(true))});
+ const rm=[];root.traverse(o=>{if(o.userData&&o.userData.dot)rm.push(o)});rm.forEach(o=>o.parent&&o.parent.remove(o));root.updateMatrixWorld(true);
+ if(wasX){xr=true;rebuild()}
+ const enc=new TextEncoder(),files=[];
+ try{const glb=await new Promise((res,rej)=>{try{new THREE.GLTFExporter().parse(root,res,{binary:true})}catch(e){rej(e)}});files.push({name:'kios.glb',data:new Uint8Array(glb)})}catch(e){}
+ try{files.push({name:'kios.obj',data:enc.encode(new THREE.OBJExporter().parse(root))})}catch(e){}
+ try{files.push({name:'kios.stl',data:enc.encode(new THREE.STLExporter().parse(root))})}catch(e){}
+ if(!files.length){showErr('Eksport 3D gagal dijana.');return}
+ const base=(jobName.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'kios');
+ const zip=makeZip(files);
+ saveBlob(base+'-3D.zip',zip,m=>showErr(m));
+ toast('Fail 3D siap: '+files.map(f=>f.name).join(', ')+' (dalam zip)')}
 
 /* ================= PAPAN KEKUNCI (gaya Photoshop) & BAR PANDANGAN ================= */
 let spaceDown=false,marq=null;
@@ -1536,8 +1602,8 @@ const TOOLKEYS={v:'sel',f:'kaki',k:'kerangka',w:'dinding',b:'bumbung',t:'sign',s
 function layerRefs(g){const r=[];if(g==='dinding')S.walls.forEach(w=>r.push({t:'wall',id:w.id}));S.items.forEach(i=>{if(i.kind!=='skru'&&getItemLayer(i)===g)r.push({t:'item',id:i.id})});return r}
 function selectLayer(g){if(lockedL.has(g)){toast('Lapisan dikunci 🔒');return}const r=layerRefs(g);if(!r.length)return;msel=r;sel=r[r.length-1];render();toast(r.length+' objek lapisan dipilih')}
 function dupLayer(g){if(lockedL.has(g)){toast('Lapisan dikunci 🔒');return}const r=layerRefs(g);if(!r.length)return;save();const off=unit==='in'?.3048:.3,cl=cloneRefs(r,off,0,off);msel=cl;sel=cl[cl.length-1];render();toast('Lapisan disalin bersama kandungannya')}
-function selectAll(){const r=[];if(!hiddenL.has('dinding')&&!lockedL.has('dinding'))S.walls.forEach(w=>r.push({t:'wall',id:w.id}));
- S.items.forEach(i=>{if(i.kind==='skru')return;const L=getItemLayer(i);if(!hiddenL.has(L)&&!lockedL.has(L))r.push({t:'item',id:i.id})});
+function selectAll(){const r=[];if(!hiddenL.has('dinding')&&!lockedL.has('dinding'))S.walls.forEach(w=>{if(!w.hid&&!w.lock)r.push({t:'wall',id:w.id})});
+ S.items.forEach(i=>{if(i.kind==='skru'||i.hid||i.lock)return;const L=getItemLayer(i);if(!hiddenL.has(L)&&!lockedL.has(L))r.push({t:'item',id:i.id})});
  msel=r;sel=r.length?r[r.length-1]:null;render();toast(r.length+' objek dipilih (Ctrl+A)')}
 function startMarq(e){marq={x0:e.clientX,y0:e.clientY,add:e.shiftKey};moveMarq(e);$('#marq').style.display='block'}
 function moveMarq(e){const r=view.getBoundingClientRect(),m=$('#marq');m.style.left=(Math.min(marq.x0,e.clientX)-r.left)+'px';m.style.top=(Math.min(marq.y0,e.clientY)-r.top)+'px';
@@ -1546,9 +1612,9 @@ function endMarq(e){$('#marq').style.display='none';
  const x0=Math.min(marq.x0,e.clientX),x1=Math.max(marq.x0,e.clientX),y0=Math.min(marq.y0,e.clientY),y1=Math.max(marq.y0,e.clientY);
  if(x1-x0<4&&y1-y0<4)return;
  const r=cv.getBoundingClientRect(),v=new THREE.Vector3(),inside=(x,y,z)=>{v.set(x,y,z).project(cam);if(v.z>1)return false;const sx=(v.x+1)/2*r.width+r.left,sy=(1-v.y)/2*r.height+r.top;return sx>=x0&&sx<=x1&&sy>=y0&&sy<=y1};
- const out=marq.add?msel.filter(q=>q.t==='wall'||q.t==='item'):[],add=ref=>{if(!lockedL.has(refLayer(ref))&&!out.some(q=>same(q,ref)))out.push(ref)};
- if(!hiddenL.has('dinding'))S.walls.forEach(w=>{if(inside((w.x1+w.x2)/2,(w.y||0)+w.h/2,(w.z1+w.z2)/2))add({t:'wall',id:w.id})});
- S.items.forEach(i=>{if(i.kind==='skru'||hiddenL.has(getItemLayer(i)))return;if(inside(i.x,(i.y||0)+i.h/2,i.z))add({t:'item',id:i.id})});
+ const out=marq.add?msel.filter(q=>q.t==='wall'||q.t==='item'):[],add=ref=>{if(!isLocked(ref)&&!out.some(q=>same(q,ref)))out.push(ref)};
+ if(!hiddenL.has('dinding'))S.walls.forEach(w=>{if(!w.hid&&inside((w.x1+w.x2)/2,(w.y||0)+w.h/2,(w.z1+w.z2)/2))add({t:'wall',id:w.id})});
+ S.items.forEach(i=>{if(i.kind==='skru'||i.hid||hiddenL.has(getItemLayer(i)))return;if(inside(i.x,(i.y||0)+i.h/2,i.z))add({t:'item',id:i.id})});
  msel=out;sel=out.length?out[out.length-1]:null;render();toast(out.length+' objek dipilih')}
 window.addEventListener('keydown',e=>{
  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
@@ -1587,15 +1653,19 @@ const VIEWKEYS={'1':'3d','2':'atas','3':'depan','4':'kiri','5':'kanan'};
 let curView='3d';
 function setView(v){fitView();[th,ph]=VIEWS[v];if(v!=='3d'&&v!=='atas')tgt.y=1.2;curView=v;drawVbar()}
 function drawVbar(){
- const on=(c)=>c?' class="on"':'';
+ const on=(c)=>c?' class="on"':'',opt=(arr,cur)=>arr.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('');
  $('#vbar').innerHTML=Object.keys(VIEWS).map(k=>`<button data-v="${k}"${on(curView===k)}>${VIEWS[k][2]}</button>`).join('')+
  `<button data-v="xr"${on(xr)}>🔍 Dinding Lutsinar</button><button data-v="night"${on(night)}>🌙 Malam</button>`+
  `<span class="vsep"></span><button data-v="dots"${on(showDots)} title="Tunjuk / sorok titik merah & biru (D)">🔴 Titik</button>`+
  `<button data-v="dims"${on(dims)} title="Tunjuk / sorok nombor ukuran (M)">📏 Ukuran</button>`+
  `<button data-v="grid"${on(showGrid)} title="Grid lantai (G)">▦ Grid</button><button data-v="clean" title="Sorok semua bantuan">🧼 Bersih</button>`+
  `<span class="vsep"></span><button data-v="pro"${on(proMode)} title="Render realistik (Q)">🎬 Render Pro</button>`+
- `<select id="pngSc" title="Saiz PNG">${[[1,'PNG 1×'],[2,'PNG 2× HD'],[3,'PNG 3× Ultra']].map(([v,t])=>`<option value="${v}"${String(v)===pngScale?' selected':''}>${t}</option>`).join('')}</select><button data-v="png" title="Simpan gambar (P)">📸 Simpan PNG</button>`+
- (proMode?`<label class="wy">Pendedahan <input type="range" id="proExp" min="0.4" max="2" step="0.05" value="${proExp}"></label><label class="wy">Matahari <input type="range" id="proSun" min="0" max="360" step="5" value="${sunAz}"></label>`:'')+
+ (proMode?`<select id="proBg" title="Latar render">${opt([['langit','Latar: langit & tanah'],['putih','Latar: studio putih']],proBg)}</select>`+
+  `<label class="wy">Pendedahan <input type="range" id="proExp" min="0.4" max="2" step="0.05" value="${proExp}"></label><label class="wy">Matahari <input type="range" id="proSun" min="0" max="360" step="5" value="${sunAz}"></label>`:'')+
+ `<span class="vsep"></span><select id="pngSc" title="Saiz PNG">${opt([[1,'PNG 1×'],[2,'PNG 2× HD'],[3,'PNG 3× Ultra']],pngScale)}</select>`+
+ `<select id="pngBg" title="Latar PNG">${opt([['putih','Latar putih'],['lutsin','Lutsinar'],['view','Ikut paparan']],pngBg)}</select>`+
+ `<label class="wy"><input type="checkbox" id="pngDim"${pngDim?' checked':''}> + ukuran</label>`+
+ `<button data-v="png" title="Simpan gambar artwork sahaja (P)">📸 Simpan PNG</button><button data-v="exp3d" title="Eksport model 3D: GLB + OBJ + STL (zip)">💾 Eksport 3D</button>`+
  `<label class="wy">Aras kerja Y <input id="wyIn" type="number" step="${unit==='in'?1:.05}" value="${r2(toDisp(workY))}"> ${US()}</label>`}
 $('#vbar').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;
  if(v==='xr'){xr=!xr;rebuild();drawVbar();toast(xr?'X-Ray HIDUP':'X-Ray MATI');return}
@@ -1606,10 +1676,13 @@ $('#vbar').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;
  if(v==='clean'){const any=showDots||dims||showGrid;showDots=!any;dims=!any;showGrid=!any;const b=$('#dimb');if(b)b.classList.toggle('on',dims);applyView();rebuild();toast(any?'Paparan bersih (tiada titik, ukuran & grid)':'Bantuan dipaparkan semula');return}
  if(v==='pro'){setPro(!proMode);return}
  if(v==='png'){savePNG();return}
+ if(v==='exp3d'){export3D();return}
  setView(v)});
 function toggleDots(){showDots=!showDots;rebuild();drawVbar()}
 function toggleDims(){dims=!dims;const b=$('#dimb');if(b)b.classList.toggle('on',dims);rebuild();drawVbar()}
-$('#vbar').addEventListener('change',e=>{if(e.target.id==='pngSc')pngScale=e.target.value});
+$('#vbar').addEventListener('change',e=>{const t=e.target;
+ if(t.id==='pngSc')pngScale=t.value;if(t.id==='pngBg')pngBg=t.value;if(t.id==='pngDim')pngDim=t.checked;
+ if(t.id==='proBg'){proBg=t.value;rebuild()}});
 $('#vbar').addEventListener('input',e=>{
  if(e.target.id==='proExp'){proExp=parseFloat(e.target.value);R.toneMappingExposure=proExp}
  if(e.target.id==='proSun'){sunAz=parseFloat(e.target.value);updateSun()}});
